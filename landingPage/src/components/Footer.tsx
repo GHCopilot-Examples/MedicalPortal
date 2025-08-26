@@ -29,7 +29,7 @@ const navigation = {
 
 export default function Footer() {
   const handleLoginRedirect = () => {
-    window.location.href = 'http://localhost:5173/login'
+    window.location.href = 'http://localhost:3000/login'
   }
 
   return (

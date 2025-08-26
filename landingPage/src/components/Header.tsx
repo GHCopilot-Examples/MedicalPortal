@@ -6,7 +6,7 @@ export default function Header() {
 
   const handleLoginRedirect = () => {
     // Redirect to the main portal login page
-    window.location.href = 'http://localhost:5173/login'
+    window.location.href = 'http://localhost:3000/login'
   }
 
   return (

@@ -2,12 +2,12 @@ import { ArrowRight, Shield } from 'lucide-react'
 
 export default function Hero() {
   const handleLoginRedirect = () => {
-    window.location.href = 'http://localhost:5173/login'
+    window.location.href = 'http://localhost:3000/login'
   }
 
   const handleGetQuoteRedirect = () => {
     // For demo purposes, also redirect to login
-    window.location.href = 'http://localhost:5173/login'
+    window.location.href = 'http://localhost:3000/login'
   }
 
   return (
