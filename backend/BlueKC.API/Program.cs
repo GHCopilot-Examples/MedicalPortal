@@ -9,7 +9,11 @@ using DotNetEnv;
 var builder = WebApplication.CreateBuilder(args);
 
 // Load environment variables from .env file
-Env.Load();
+var envPath = Path.Combine(Directory.GetCurrentDirectory(), "..", "..", ".env");
+if (File.Exists(envPath))
+{
+    Env.Load(envPath);
+}
 
 // Configure Kestrel to listen on port 5000
 builder.WebHost.ConfigureKestrel(options =>
@@ -25,11 +29,20 @@ builder.Services.AddSwaggerGen();
 // Add Entity Framework with secure connection string
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
 {
-    var connectionString = $"Server={Environment.GetEnvironmentVariable("DATABASE_HOST") ?? "localhost"};" +
-                          $"Port={Environment.GetEnvironmentVariable("DATABASE_PORT") ?? "3306"};" +
-                          $"Database={Environment.GetEnvironmentVariable("DATABASE_NAME") ?? "bluekc_demo"};" +
-                          $"Uid={Environment.GetEnvironmentVariable("DATABASE_USER") ?? "bluekc_user"};" +
-                          $"Pwd={Environment.GetEnvironmentVariable("DATABASE_PASSWORD")};";
+    var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+    
+    // Use environment variable for password if available, otherwise use default from config
+    var dbPassword = Environment.GetEnvironmentVariable("DATABASE_PASSWORD");
+    if (!string.IsNullOrEmpty(dbPassword) && !string.IsNullOrEmpty(connectionString))
+    {
+        // Replace the default password with the environment variable value
+        connectionString = connectionString.Replace("BlueKC_User_2024_Default!", dbPassword);
+    }
+    
+    if (string.IsNullOrEmpty(connectionString))
+    {
+        throw new InvalidOperationException("Database connection string is required");
+    }
     
     options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString));
 });
@@ -48,9 +61,10 @@ builder.Services.AddCors(options =>
 
 // Add JWT Authentication with secure configuration
 var jwtKey = Environment.GetEnvironmentVariable("JWT_SECRET_KEY") 
-    ?? throw new InvalidOperationException("JWT_SECRET_KEY environment variable is required");
-var jwtIssuer = Environment.GetEnvironmentVariable("JWT_ISSUER") ?? "BlueKC.API";
-var jwtAudience = Environment.GetEnvironmentVariable("JWT_AUDIENCE") ?? "BlueKC.Frontend";
+    ?? builder.Configuration["Jwt:Key"] 
+    ?? throw new InvalidOperationException("JWT_SECRET_KEY environment variable or Jwt:Key configuration is required");
+var jwtIssuer = Environment.GetEnvironmentVariable("JWT_ISSUER") ?? builder.Configuration["Jwt:Issuer"] ?? "BlueKC.API";
+var jwtAudience = Environment.GetEnvironmentVariable("JWT_AUDIENCE") ?? builder.Configuration["Jwt:Audience"] ?? "BlueKC.Frontend";
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
