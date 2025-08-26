@@ -99,15 +99,17 @@ const cleanup = () => {
   });
   
   // Stop Docker containers
-  serviceLog('system', 'Stopping Docker containers...');
-  exec('docker-compose down', { cwd: __dirname }, (err) => {
-    if (err) {
-      serviceLog('system', 'Note: Docker containers may not have been running');
-    } else {
-      serviceLog('system', 'Docker containers stopped');
-    }
-    serviceLog('system', 'BlueKC Demo Portal shutdown complete');
-    process.exit(0);
+  serviceLog('system', 'Stopping MySQL container...');
+  exec('docker stop bluekc_mysql 2>/dev/null || true', { cwd: __dirname }, (err) => {
+    exec('docker rm bluekc_mysql 2>/dev/null || true', { cwd: __dirname }, (err) => {
+      if (err) {
+        serviceLog('system', 'Note: MySQL container may not have been running');
+      } else {
+        serviceLog('system', 'MySQL container stopped and removed');
+      }
+      serviceLog('system', 'BlueKC Demo Portal shutdown complete');
+      process.exit(0);
+    });
   });
 };
 
@@ -152,27 +154,54 @@ async function startServices() {
     // 1. Start MySQL database container
     serviceLog('system', 'Starting MySQL database container...');
     await new Promise((resolve, reject) => {
-      const docker = spawn('docker-compose', ['up', '-d'], { 
-        cwd: __dirname,
-        stdio: 'pipe' 
-      });
-      
-      docker.stdout.on('data', (data) => {
-        serviceLog('docker', data.toString().trim());
-      });
-      
-      docker.stderr.on('data', (data) => {
-        serviceLog('docker', data.toString().trim());
-      });
-      
-      docker.on('close', (code) => {
-        if (code === 0) {
-          serviceLog('system', 'MySQL container started successfully');
-          resolve();
-        } else {
-          reject(new Error(`Docker failed with code ${code}`));
+      // First, ensure any existing container is stopped and removed
+      exec('docker stop bluekc_mysql 2>/dev/null || true && docker rm bluekc_mysql 2>/dev/null || true', 
+        { cwd: __dirname }, 
+        (err) => {
+          // Start new MySQL container with same configuration as docker-compose
+          const dockerArgs = [
+            'run', '-d',
+            '--name', 'bluekc_mysql',
+            '-p', '3306:3306',
+            '-e', 'MYSQL_ROOT_PASSWORD=BlueKC_Root_2024!',
+            '-e', 'MYSQL_DATABASE=bluekc_demo',
+            '-e', 'MYSQL_USER=bluekc_user',
+            '-e', 'MYSQL_PASSWORD=BlueKC_User_2024!',
+            '-v', 'bluekc_mysql_data:/var/lib/mysql',
+            '-v', `${__dirname}/database/init-scripts:/docker-entrypoint-initdb.d`,
+            'mysql:8.0.43',
+            '--pid-file=/tmp/mysql.pid',
+            '--skip-host-cache',
+            '--skip-name-resolve',
+            '--innodb-buffer-pool-size=128M',
+            '--innodb-log-file-size=32M',
+            '--max-connections=200',
+            '--sql-mode=STRICT_TRANS_TABLES,NO_ZERO_DATE,NO_ZERO_IN_DATE,ERROR_FOR_DIVISION_BY_ZERO'
+          ];
+          
+          const docker = spawn('docker', dockerArgs, { 
+            cwd: __dirname,
+            stdio: 'pipe' 
+          });
+          
+          docker.stdout.on('data', (data) => {
+            serviceLog('docker', data.toString().trim());
+          });
+          
+          docker.stderr.on('data', (data) => {
+            serviceLog('docker', data.toString().trim());
+          });
+          
+          docker.on('close', (code) => {
+            if (code === 0) {
+              serviceLog('system', 'MySQL container started successfully');
+              resolve();
+            } else {
+              reject(new Error(`Docker failed with code ${code}`));
+            }
+          });
         }
-      });
+      );
     });
 
     // Start streaming MySQL logs immediately
