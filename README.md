@@ -16,7 +16,7 @@ Healthcare insurance management portal with **C#, Python, React, and MySQL**.
 
 ## Demo Login
 
-- **Email**: john.doe@email.com
+- **Email**: <john.doe@email.com>
 - **Password**: Password123!
 
 ## Tech Stack
@@ -39,9 +39,10 @@ npm run dev
 ```
 
 This starts:
-- Landing Page: http://localhost:3000 (Marketing site with login redirect)
-- Portal Frontend: http://localhost:5173 (Main healthcare application)
-- Backend API: http://localhost:5000
+
+- Landing Page: <http://localhost:3000> (Marketing site with login redirect)
+- Portal Frontend: <http://localhost:5173> (Main healthcare application)
+- Backend API: <http://localhost:5000>
 - Database: MySQL on port 3306
 
 ## Docker Deployment
@@ -65,6 +66,7 @@ docker run -d -p 80:80 \
 ```
 
 Container includes:
+
 - Landing page served at `/`
 - Portal application served at `/portal`
 - API endpoints at `/api/`
