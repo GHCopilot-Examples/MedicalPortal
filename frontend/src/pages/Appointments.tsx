@@ -3,17 +3,12 @@ import { useLocation } from 'react-router-dom'
 import { 
   Calendar, 
   Plus, 
-  Search, 
-  Filter,
   Clock,
   CheckCircle,
   XCircle,
   AlertCircle,
   User,
-  MapPin,
-  Building,
-  Zap,
-  TrendingUp
+  MapPin
 } from 'lucide-react'
 
 interface Appointment {
@@ -44,7 +39,6 @@ export default function Appointments() {
   const [providers, setProviders] = useState<Provider[]>([])
   const [loading, setLoading] = useState(true)
   const [showBookingModal, setShowBookingModal] = useState(false)
-  const [submitting, setSubmitting] = useState(false)
   const location = useLocation()
   
   const [appointmentForm, setAppointmentForm] = useState({
@@ -115,7 +109,6 @@ export default function Appointments() {
 
   const handleBookAppointment = async (e: React.FormEvent) => {
     e.preventDefault()
-    setSubmitting(true)
     
     try {
       const token = localStorage.getItem('token')
@@ -156,8 +149,6 @@ export default function Appointments() {
     } catch (error) {
       console.error('Error booking appointment:', error)
       alert('Failed to book appointment')
-    } finally {
-      setSubmitting(false)
     }
   }
 

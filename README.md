@@ -11,6 +11,8 @@ Healthcare insurance management portal with **C#, Python, React, and MySQL**.
 - 📊 Dashboard and analytics
 - 👤 Member authentication
 - 🎨 Professional dark theme
+- 🔒 Container security scanning with Trivy
+- 🐳 Unified Docker deployment
 
 ## Demo Login
 
@@ -19,12 +21,13 @@ Healthcare insurance management portal with **C#, Python, React, and MySQL**.
 
 ## Tech Stack
 
-- **Backend**: C# .NET 8 Web API with Entity Framework Core
+- **Backend**: C# .NET 9 Web API with Entity Framework Core
 - **Frontend**: React 18 with TypeScript, Vite, Tailwind CSS
 - **Python Services**: Analytics and ML prediction services
-- **Database**: MySQL 8.0 with Docker
+- **Database**: MySQL 8.0
+- **Security**: Trivy container scanning via GitHub Actions
 
-## Quick Start
+## Quick Start - Development
 
 ```bash
 # Clone repository
@@ -41,11 +44,38 @@ This starts:
 - Backend API: http://localhost:5000
 - Database: MySQL on port 3306
 
+## Docker Deployment
+
+For production deployment, use the unified Docker container:
+
+```bash
+# Build the container
+docker build -t bluekc-healthcare-portal .
+
+# Run with external MySQL database
+docker run -d -p 80:80 \
+  -e ConnectionStrings__DefaultConnection="server=your-db-host;database=bluekc_demo;user=username;password=password" \
+  bluekc-healthcare-portal
+
+# Run with development database
+docker run -d -p 80:80 \
+  --link mysql-container:database \
+  -e ConnectionStrings__DefaultConnection="server=database;database=bluekc_demo;user=root;password=your-password" \
+  bluekc-healthcare-portal
+```
+
+Container includes:
+- Landing page served at `/`
+- Portal application served at `/portal`
+- API endpoints at `/api/`
+- Health check endpoint at `/api/health`
+- Nginx reverse proxy
+
 ## Prerequisites
 
 - Node.js 18+
-- .NET 8 SDK
-- Docker
+- .NET 9 SDK
+- Docker (for containerized deployment)
 
 ## Project Structure
 
@@ -56,7 +86,8 @@ bluekc_demo/
 ├── backend/BlueKC.API/           # C# .NET Web API (port 5000)
 ├── python-services/              # Analytics & ML services
 ├── database/init-scripts/        # MySQL schema & seed data
-└── docker-compose.yml            # Docker configuration
+├── .github/workflows/            # CI/CD and security workflows
+└── Dockerfile                    # Unified container build
 ```
 
 ## Development
@@ -75,9 +106,18 @@ npm run dev:backend     # .NET API only
 npm run build
 ```
 
+## Security
+
+The project includes automated container security scanning:
+
+- **Trivy scanning** via GitHub Actions on push/PR
+- **SARIF reporting** for security findings
+- **Critical/High severity** filtering for security alerts
+
 ## Database
 
 MySQL database includes:
+
 - Users and authentication
 - Healthcare claims
 - Provider directory

@@ -1,0 +1,87 @@
+# Git and version control
+.git
+.gitignore
+.github
+
+# Documentation
+README.md
+*.md
+LICENSE
+
+# Development files
+.vscode
+.idea
+
+# Node.js
+**/node_modules
+**/npm-debug.log*
+**/yarn-debug.log*
+**/yarn-error.log*
+**/.npm
+**/.pnpm-debug.log*
+
+# Frontend build artifacts (we want the source, not the builds)
+frontend/dist
+landingPage/dist
+
+# .NET
+**/bin
+**/obj
+**/.vs
+**/.vscode
+**/TestResults
+
+# Python
+**/__pycache__
+**/*.pyc
+**/*.pyo
+**/*.pyd
+**/.Python
+**/pip-log.txt
+**/pip-delete-this-directory.txt
+**/.pytest_cache
+
+# Database
+**/mysql_data
+**/*.db
+**/*.sqlite
+
+# Logs
+**/logs
+**/*.log
+
+# Runtime data
+**/pids
+**/*.pid
+**/*.seed
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# Docker
+docker-compose.yml
+docker-compose.*.yml
+Dockerfile.*
+.dockerignore
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Python services (since we're building a single container)
+python-services/
+
+# Development scripts
+start.js
+start.sh
+generate_hash.*
+
+# Hash generator
+HashGenerator/

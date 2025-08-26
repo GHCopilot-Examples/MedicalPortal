@@ -73,6 +73,16 @@ app.UseCors("AllowFrontend");
 app.UseAuthentication();
 app.UseAuthorization();
 
+// Add health check endpoint
+app.MapGet("/health", () => 
+{
+    return Results.Ok(new { 
+        status = "healthy", 
+        timestamp = DateTime.UtcNow,
+        service = "BlueKC.API"
+    });
+});
+
 app.MapControllers();
 
 // Ensure database is created
