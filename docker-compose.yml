@@ -31,20 +31,6 @@ services:
       start_period: 40s
       interval: 30s
 
-  phpmyadmin:
-    image: phpmyadmin/phpmyadmin
-    container_name: bluekc_phpmyadmin
-    environment:
-      PMA_HOST: mysql
-      PMA_PORT: 3306
-      PMA_ARBITRARY: 1
-    ports:
-      - "8080:80"
-    depends_on:
-      - mysql
-    networks:
-      - bluekc_network
-
 volumes:
   mysql_data:
 

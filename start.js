@@ -7,6 +7,28 @@ console.log('======================================');
 let processes = [];
 let isShuttingDown = false;
 
+// Function to cleanup ports and processes before starting
+async function cleanupPortsAndProcesses() {
+  serviceLog('system', 'Cleaning up existing processes and ports...');
+  
+  return new Promise((resolve) => {
+    // Kill processes using port 5000 (.NET backend)
+    exec('lsof -ti:5000 | xargs kill -9 2>/dev/null || true', (error) => {
+      // Kill processes using port 3000 (frontend)
+      exec('lsof -ti:3000 | xargs kill -9 2>/dev/null || true', (error) => {
+        // Kill any existing dotnet processes
+        exec('pkill -f "dotnet run" 2>/dev/null || true', (error) => {
+          // Kill any existing npm/node processes related to the project
+          exec('pkill -f "node.*start.js" 2>/dev/null || true', (error) => {
+            serviceLog('system', 'Port and process cleanup completed');
+            setTimeout(resolve, 1000); // Wait 1 second for processes to fully terminate
+          });
+        });
+      });
+    });
+  });
+}
+
 // Function to get formatted timestamp
 function getTimestamp() {
     const now = new Date();
@@ -124,7 +146,10 @@ process.on('exit', cleanup);
 // Start services sequentially
 async function startServices() {
   try {
-    // 1. Start MySQL and phpMyAdmin
+    // 0. Clean up any existing processes and ports
+    await cleanupPortsAndProcesses();
+    
+    // 1. Start MySQL database container
     serviceLog('system', 'Starting MySQL database container...');
     await new Promise((resolve, reject) => {
       const docker = spawn('docker-compose', ['up', '-d'], { 
@@ -250,7 +275,6 @@ function displayStartupInfo() {
   console.log('   • Backend API:       http://localhost:5000');
   console.log('   • API Documentation: http://localhost:5000/swagger');
   console.log('   • MySQL Database:    localhost:3306');
-  console.log('   • phpMyAdmin:        http://localhost:8080');
   console.log('');
   console.log('👥 Demo Accounts:');
   console.log('   • Member:            john.doe@email.com / Password123!');
