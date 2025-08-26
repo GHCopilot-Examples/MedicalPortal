@@ -4,8 +4,12 @@ using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using BlueKC.API.Data;
 using BlueKC.API.Services;
+using DotNetEnv;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Load environment variables from .env file
+Env.Load();
 
 // Configure Kestrel to listen on port 5000
 builder.WebHost.ConfigureKestrel(options =>
@@ -18,26 +22,36 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-// Add Entity Framework
+// Add Entity Framework with secure connection string
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
 {
-    var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+    var connectionString = $"Server={Environment.GetEnvironmentVariable("DATABASE_HOST") ?? "localhost"};" +
+                          $"Port={Environment.GetEnvironmentVariable("DATABASE_PORT") ?? "3306"};" +
+                          $"Database={Environment.GetEnvironmentVariable("DATABASE_NAME") ?? "bluekc_demo"};" +
+                          $"Uid={Environment.GetEnvironmentVariable("DATABASE_USER") ?? "bluekc_user"};" +
+                          $"Pwd={Environment.GetEnvironmentVariable("DATABASE_PASSWORD")};";
+    
     options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString));
 });
 
-// Add CORS
+// Add secure CORS configuration
 builder.Services.AddCors(options =>
 {
-    options.AddPolicy("AllowFrontend", policy =>
+    options.AddPolicy("SecurePolicy", policy =>
     {
-        policy.WithOrigins("http://localhost:5173", "http://localhost:3000", "http://localhost:3001", "http://localhost:3002", "http://localhost:3003")
-              .AllowAnyHeader()
-              .AllowAnyMethod()
+        policy.WithOrigins("http://localhost:3000", "http://localhost:5173", "https://localhost:3000", "https://localhost:5173")
+              .WithHeaders("Content-Type", "Authorization", "X-Requested-With")
+              .WithMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
               .AllowCredentials();
     });
 });
 
-// Add JWT Authentication
+// Add JWT Authentication with secure configuration
+var jwtKey = Environment.GetEnvironmentVariable("JWT_SECRET_KEY") 
+    ?? throw new InvalidOperationException("JWT_SECRET_KEY environment variable is required");
+var jwtIssuer = Environment.GetEnvironmentVariable("JWT_ISSUER") ?? "BlueKC.API";
+var jwtAudience = Environment.GetEnvironmentVariable("JWT_AUDIENCE") ?? "BlueKC.Frontend";
+
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
@@ -47,9 +61,10 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidateAudience = true,
             ValidateLifetime = true,
             ValidateIssuerSigningKey = true,
-            ValidIssuer = builder.Configuration["Jwt:Issuer"],
-            ValidAudience = builder.Configuration["Jwt:Audience"],
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"]!))
+            ValidIssuer = jwtIssuer,
+            ValidAudience = jwtAudience,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)),
+            ClockSkew = TimeSpan.Zero
         };
     });
 
@@ -61,6 +76,19 @@ builder.Services.AddScoped<IUserService, UserService>();
 
 var app = builder.Build();
 
+// Add security headers middleware
+app.Use(async (context, next) =>
+{
+    context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+    context.Response.Headers["X-Frame-Options"] = "DENY";
+    context.Response.Headers["X-XSS-Protection"] = "1; mode=block";
+    context.Response.Headers["Content-Security-Policy"] = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self';";
+    context.Response.Headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+    context.Response.Headers["X-Permitted-Cross-Domain-Policies"] = "none";
+    
+    await next();
+});
+
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
@@ -68,8 +96,12 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+// Enforce HTTPS and security
 app.UseHttpsRedirection();
-app.UseCors("AllowFrontend");
+app.UseHsts();
+
+// Use secure CORS policy
+app.UseCors("SecurePolicy");
 app.UseAuthentication();
 app.UseAuthorization();
 

@@ -1,5 +1,6 @@
 const { spawn, exec } = require('child_process');
 const path = require('path');
+require('dotenv').config();
 
 console.log('🏥 Starting BlueKC Healthcare Demo Portal...');
 console.log('======================================');
@@ -163,10 +164,10 @@ async function startServices() {
             'run', '-d',
             '--name', 'bluekc_mysql',
             '-p', '3306:3306',
-            '-e', 'MYSQL_ROOT_PASSWORD=BlueKC_Root_2024!',
+            '-e', `MYSQL_ROOT_PASSWORD=${process.env.DATABASE_ROOT_PASSWORD || 'DefaultRootPassword123!'}`,
             '-e', 'MYSQL_DATABASE=bluekc_demo',
             '-e', 'MYSQL_USER=bluekc_user',
-            '-e', 'MYSQL_PASSWORD=BlueKC_User_2024!',
+            '-e', `MYSQL_PASSWORD=${process.env.DATABASE_PASSWORD || 'DefaultUserPassword123!'}`,
             '-v', 'bluekc_mysql_data:/var/lib/mysql',
             '-v', `${__dirname}/database/init-scripts:/docker-entrypoint-initdb.d`,
             'mysql:8.0.43',

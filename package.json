@@ -16,7 +16,7 @@
     "build:frontend": "cd frontend && npm run build",
     "build:backend": "cd backend && dotnet build",
     "install:all": "npm install && cd landingPage && npm install && cd ../frontend && npm install && cd ../python-services/analytics && pip install -r requirements.txt && cd ../ml-predictions && pip install -r requirements.txt",
-    "setup": "npm run install:all && docker run -d --name bluekc_mysql -p 3306:3306 -e MYSQL_ROOT_PASSWORD=BlueKC_Root_2024! -e MYSQL_DATABASE=bluekc_demo -e MYSQL_USER=bluekc_user -e MYSQL_PASSWORD=BlueKC_User_2024! -v bluekc_mysql_data:/var/lib/mysql mysql:8.0.43 && sleep 10 && npm run migrate",
+    "setup": "npm run install:all && docker run -d --name bluekc_mysql -p 3306:3306 -e MYSQL_ROOT_PASSWORD=${DATABASE_ROOT_PASSWORD} -e MYSQL_DATABASE=${DATABASE_NAME} -e MYSQL_USER=${DATABASE_USER} -e MYSQL_PASSWORD=${DATABASE_PASSWORD} -v bluekc_mysql_data:/var/lib/mysql mysql:8.0.43 && sleep 10 && npm run migrate",
     "migrate": "cd backend && dotnet ef database update",
     "seed": "cd backend && dotnet run --seed-data"
   },
@@ -30,6 +30,7 @@
   "author": "BlueKC Demo",
   "license": "MIT",
   "dependencies": {
-    "bcryptjs": "^3.0.2"
+    "bcryptjs": "^3.0.2",
+    "dotenv": "^16.3.1"
   }
 }

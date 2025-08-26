@@ -9,22 +9,29 @@ import numpy as np
 app = Flask(__name__)
 CORS(app)
 
-# Database configuration
+# Database configuration using environment variables
 DB_CONFIG = {
-    'host': 'localhost',
-    'port': 3306,
-    'database': 'bluekc_demo',
-    'user': 'bluekc_user',
-    'password': 'BlueKC_User_2024!'
+    'host': os.environ.get('DATABASE_HOST', 'localhost'),
+    'port': int(os.environ.get('DATABASE_PORT', 3306)),
+    'database': os.environ.get('DATABASE_NAME', 'bluekc_demo'),
+    'user': os.environ.get('DATABASE_USER', 'bluekc_user'),
+    'password': os.environ.get('DATABASE_PASSWORD')
 }
 
 def get_db_connection():
     """Create database connection"""
     try:
+        # Validate that required environment variables are set
+        if not DB_CONFIG['password']:
+            raise ValueError("DATABASE_PASSWORD environment variable is required")
+        
         connection = mysql.connector.connect(**DB_CONFIG)
         return connection
     except Error as e:
         print(f"Error connecting to MySQL: {e}")
+        return None
+    except ValueError as e:
+        print(f"Configuration error: {e}")
         return None
 
 @app.route('/health', methods=['GET'])

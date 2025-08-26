@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
 using BlueKC.API.Services;
+using System.ComponentModel.DataAnnotations;
 
 namespace BlueKC.API.Controllers;
 
@@ -160,15 +161,39 @@ public class ClaimsController : ControllerBase
     {
         try
         {
-            // Validate the request
+            // Comprehensive input validation
             if (request == null)
                 return BadRequest(new { message = "Request cannot be null" });
 
-            if (string.IsNullOrEmpty(request.ClaimType))
+            if (string.IsNullOrWhiteSpace(request.ClaimType))
                 return BadRequest(new { message = "Claim type is required" });
 
             if (request.BilledAmount <= 0)
                 return BadRequest(new { message = "Billed amount must be greater than 0" });
+
+            if (request.BilledAmount > 1000000) // Max reasonable amount
+                return BadRequest(new { message = "Billed amount exceeds maximum allowed value" });
+
+            // Service date validation
+            if (request.ServiceDate > DateTime.UtcNow)
+                return BadRequest(new { message = "Service date cannot be in the future" });
+
+            if (request.ServiceDate < DateTime.UtcNow.AddYears(-2))
+                return BadRequest(new { message = "Service date cannot be more than 2 years in the past" });
+
+            // Validate optional fields if provided
+            if (!string.IsNullOrWhiteSpace(request.DiagnosisCode) && request.DiagnosisCode.Length > 20)
+                return BadRequest(new { message = "Diagnosis code is too long" });
+
+            if (!string.IsNullOrWhiteSpace(request.ProcedureCode) && request.ProcedureCode.Length > 20)
+                return BadRequest(new { message = "Procedure code is too long" });
+
+            if (!string.IsNullOrWhiteSpace(request.Description) && request.Description.Length > 500)
+                return BadRequest(new { message = "Description is too long" });
+
+            // Provider validation
+            if (request.ProviderId.HasValue && request.ProviderId.Value <= 0)
+                return BadRequest(new { message = "Invalid provider ID" });
 
             var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);
             if (userIdClaim == null)
@@ -180,8 +205,12 @@ public class ClaimsController : ControllerBase
             if (!Enum.TryParse<BlueKC.API.Models.ClaimType>(request.ClaimType, out var claimType))
                 return BadRequest(new { message = $"Invalid claim type: {request.ClaimType}" });
 
-            // Generate a unique claim number
-            var claimNumber = $"CLM-{DateTime.UtcNow:yyyyMMdd}-{Random.Shared.Next(1000, 9999)}";
+            // Generate a cryptographically secure unique claim number
+            using var rng = System.Security.Cryptography.RandomNumberGenerator.Create();
+            var bytes = new byte[4];
+            rng.GetBytes(bytes);
+            var randomNumber = BitConverter.ToUInt32(bytes, 0) % 9000 + 1000; // Ensures 4-digit number
+            var claimNumber = $"CLM-{DateTime.UtcNow:yyyyMMdd}-{randomNumber}";
 
             var claim = new BlueKC.API.Models.Claim
             {
@@ -190,11 +219,11 @@ public class ClaimsController : ControllerBase
                 ProviderId = request.ProviderId,
                 ServiceDate = request.ServiceDate,
                 ClaimType = claimType,
-                DiagnosisCode = request.DiagnosisCode,
-                ProcedureCode = request.ProcedureCode,
+                DiagnosisCode = request.DiagnosisCode?.Trim(),
+                ProcedureCode = request.ProcedureCode?.Trim(),
                 BilledAmount = request.BilledAmount,
                 Status = BlueKC.API.Models.ClaimStatus.Pending,
-                StatusReason = request.Description
+                StatusReason = request.Description?.Trim()
             };
 
             var result = await _claimService.CreateAsync(claim);
@@ -223,12 +252,27 @@ public class ClaimsController : ControllerBase
 
 public class SubmitClaimRequest
 {
+    [Range(1, int.MaxValue, ErrorMessage = "Provider ID must be greater than 0")]
     public int? ProviderId { get; set; }
+    
+    [Required(ErrorMessage = "Service date is required")]
     public DateTime ServiceDate { get; set; }
+    
+    [Required(ErrorMessage = "Claim type is required")]
+    [StringLength(50, ErrorMessage = "Claim type cannot exceed 50 characters")]
     public string ClaimType { get; set; } = string.Empty;
+    
+    [StringLength(20, ErrorMessage = "Diagnosis code cannot exceed 20 characters")]
     public string? DiagnosisCode { get; set; }
+    
+    [StringLength(20, ErrorMessage = "Procedure code cannot exceed 20 characters")]
     public string? ProcedureCode { get; set; }
+    
+    [Required(ErrorMessage = "Billed amount is required")]
+    [Range(0.01, 1000000, ErrorMessage = "Billed amount must be between 0.01 and 1,000,000")]
     public decimal BilledAmount { get; set; }
+    
+    [StringLength(500, ErrorMessage = "Description cannot exceed 500 characters")]
     public string? Description { get; set; }
 }
 

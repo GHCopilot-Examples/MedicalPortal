@@ -59,7 +59,14 @@ public class AuthService : IAuthService
     public string GenerateJwtToken(User user)
     {
         var tokenHandler = new JwtSecurityTokenHandler();
-        var key = Encoding.ASCII.GetBytes(_configuration["Jwt:Key"]!);
+        var jwtKey = Environment.GetEnvironmentVariable("JWT_SECRET_KEY") 
+            ?? throw new InvalidOperationException("JWT_SECRET_KEY environment variable is required");
+        var key = Encoding.UTF8.GetBytes(jwtKey);
+        
+        var expireMinutes = int.TryParse(Environment.GetEnvironmentVariable("JWT_EXPIRE_MINUTES"), out var minutes) ? minutes : 60;
+        var issuer = Environment.GetEnvironmentVariable("JWT_ISSUER") ?? "BlueKC.API";
+        var audience = Environment.GetEnvironmentVariable("JWT_AUDIENCE") ?? "BlueKC.Frontend";
+        
         var tokenDescriptor = new SecurityTokenDescriptor
         {
             Subject = new ClaimsIdentity(new[]
@@ -70,9 +77,9 @@ public class AuthService : IAuthService
                 new System.Security.Claims.Claim(ClaimTypes.Role, user.Role.ToString()),
                 new System.Security.Claims.Claim("MemberId", user.MemberId ?? "")
             }),
-            Expires = DateTime.UtcNow.AddMinutes(Convert.ToDouble(_configuration["Jwt:ExpireMinutes"])),
-            Issuer = _configuration["Jwt:Issuer"],
-            Audience = _configuration["Jwt:Audience"],
+            Expires = DateTime.UtcNow.AddMinutes(expireMinutes),
+            Issuer = issuer,
+            Audience = audience,
             SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(key), SecurityAlgorithms.HmacSha256Signature)
         };
 
@@ -92,7 +99,9 @@ public class AuthService : IAuthService
 
     private string GenerateMemberId()
     {
-        var random = new Random();
-        return $"BKC{random.Next(100000000, 999999999)}";
+        using var rng = System.Security.Cryptography.RandomNumberGenerator.Create();
+        var bytes = new byte[8];
+        rng.GetBytes(bytes);
+        return $"BKC{Convert.ToHexString(bytes)[..9]}";
     }
 }
