@@ -1,0 +1,32 @@
+{
+  "name": "bluekc-demo-portal",
+  "version": "1.0.0",
+  "description": "BlueKC Healthcare Insurance Demo Portal",
+  "scripts": {
+    "start": "node start.js",
+    "dev": "node start.js",
+    "dev:frontend": "cd frontend && npm run dev",
+    "dev:backend": "cd backend/BlueKC.API && dotnet run",
+    "dev:python": "cd python-services && docker-compose up",
+    "stop": "docker-compose down",
+    "build": "npm run build:frontend && npm run build:backend",
+    "build:frontend": "cd frontend && npm run build",
+    "build:backend": "cd backend && dotnet build",
+    "install:all": "npm install && cd frontend && npm install && cd ../python-services/analytics && pip install -r requirements.txt && cd ../ml-predictions && pip install -r requirements.txt",
+    "setup": "npm run install:all && docker-compose up -d mysql && sleep 10 && npm run migrate",
+    "migrate": "cd backend && dotnet ef database update",
+    "seed": "cd backend && dotnet run --seed-data"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=8.0.0"
+  },
+  "author": "BlueKC Demo",
+  "license": "MIT",
+  "dependencies": {
+    "bcryptjs": "^3.0.2"
+  }
+}
