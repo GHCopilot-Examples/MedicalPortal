@@ -50,6 +50,35 @@ public class ClaimsController : ControllerBase
         }
     }
 
+    [HttpGet("demo")]
+    [AllowAnonymous]
+    public async Task<IActionResult> GetAllClaimsDemo()
+    {
+        try
+        {
+            var claims = await _claimService.GetAllAsync();
+            
+            return Ok(claims.Select(c => new ClaimDto
+            {
+                Id = c.Id,
+                ClaimNumber = c.ClaimNumber,
+                ServiceDate = c.ServiceDate,
+                ClaimType = c.ClaimType.ToString(),
+                ProviderName = c.Provider?.Name,
+                BilledAmount = c.BilledAmount,
+                CoveredAmount = c.CoveredAmount,
+                PatientResponsibility = c.PatientResponsibility,
+                Status = c.Status.ToString(),
+                StatusReason = c.StatusReason,
+                ProcessedDate = c.ProcessedDate
+            }));
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
     [HttpGet("{id}")]
     public async Task<IActionResult> GetClaim(int id)
     {
@@ -125,6 +154,82 @@ public class ClaimsController : ControllerBase
             return BadRequest(new { message = ex.Message });
         }
     }
+
+    [HttpPost]
+    public async Task<IActionResult> SubmitClaim([FromBody] SubmitClaimRequest request)
+    {
+        try
+        {
+            // Validate the request
+            if (request == null)
+                return BadRequest(new { message = "Request cannot be null" });
+
+            if (string.IsNullOrEmpty(request.ClaimType))
+                return BadRequest(new { message = "Claim type is required" });
+
+            if (request.BilledAmount <= 0)
+                return BadRequest(new { message = "Billed amount must be greater than 0" });
+
+            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);
+            if (userIdClaim == null)
+                return Unauthorized();
+
+            var userId = int.Parse(userIdClaim.Value);
+
+            // Validate claim type enum
+            if (!Enum.TryParse<BlueKC.API.Models.ClaimType>(request.ClaimType, out var claimType))
+                return BadRequest(new { message = $"Invalid claim type: {request.ClaimType}" });
+
+            // Generate a unique claim number
+            var claimNumber = $"CLM-{DateTime.UtcNow:yyyyMMdd}-{Random.Shared.Next(1000, 9999)}";
+
+            var claim = new BlueKC.API.Models.Claim
+            {
+                ClaimNumber = claimNumber,
+                UserId = userId,
+                ProviderId = request.ProviderId,
+                ServiceDate = request.ServiceDate,
+                ClaimType = claimType,
+                DiagnosisCode = request.DiagnosisCode,
+                ProcedureCode = request.ProcedureCode,
+                BilledAmount = request.BilledAmount,
+                Status = BlueKC.API.Models.ClaimStatus.Pending,
+                StatusReason = request.Description
+            };
+
+            var result = await _claimService.CreateAsync(claim);
+            
+            return Ok(new ClaimDto
+            {
+                Id = result.Id,
+                ClaimNumber = result.ClaimNumber,
+                ServiceDate = result.ServiceDate,
+                ClaimType = result.ClaimType.ToString(),
+                ProviderName = result.Provider?.Name,
+                BilledAmount = result.BilledAmount,
+                CoveredAmount = result.CoveredAmount,
+                PatientResponsibility = result.PatientResponsibility,
+                Status = result.Status.ToString(),
+                StatusReason = result.StatusReason,
+                ProcessedDate = result.ProcessedDate
+            });
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+}
+
+public class SubmitClaimRequest
+{
+    public int? ProviderId { get; set; }
+    public DateTime ServiceDate { get; set; }
+    public string ClaimType { get; set; } = string.Empty;
+    public string? DiagnosisCode { get; set; }
+    public string? ProcedureCode { get; set; }
+    public decimal BilledAmount { get; set; }
+    public string? Description { get; set; }
 }
 
 public class ClaimDto

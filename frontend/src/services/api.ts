@@ -59,6 +59,11 @@ export const claimsAPI = {
     return response.data
   },
   
+  getDemoClaims: async () => {
+    const response = await api.get('/api/claims/demo')
+    return response.data
+  },
+  
   getClaim: async (id: number) => {
     const response = await api.get(`/api/claims/${id}`)
     return response.data

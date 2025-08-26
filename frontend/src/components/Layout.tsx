@@ -8,7 +8,8 @@ import {
   LogOut, 
   Menu,
   X,
-  Shield
+  Shield,
+  Calendar
 } from 'lucide-react'
 
 interface User {
@@ -40,6 +41,11 @@ export default function Layout({ user, onLogout, children }: LayoutProps) {
       name: 'Claims', 
       href: '/claims', 
       icon: FileText
+    },
+    { 
+      name: 'Appointments', 
+      href: '/appointments', 
+      icon: Calendar
     },
     { 
       name: 'Providers', 
@@ -168,26 +174,28 @@ export default function Layout({ user, onLogout, children }: LayoutProps) {
         {/* Top navigation */}
         <div className="sticky top-0 z-20 bg-gray-800 border-b border-gray-700">
           <div className="flex items-center justify-between h-16 px-6">
-            <button
-              type="button"
-              onClick={() => setSidebarOpen(true)}
-              className="p-2 rounded-lg text-gray-400 hover:text-white hover:bg-gray-700 lg:hidden transition-colors duration-200"
-              aria-label="Open sidebar"
-            >
-              <Menu className="h-6 w-6" />
-            </button>
-            
-            <div className="flex items-center space-x-4">
-              <div className="hidden sm:flex items-center space-x-3">
+            <div className="flex items-center">
+              <button
+                type="button"
+                onClick={() => setSidebarOpen(true)}
+                className="p-2 rounded-lg text-gray-400 hover:text-white hover:bg-gray-700 lg:hidden transition-colors duration-200"
+                aria-label="Open sidebar"
+              >
+                <Menu className="h-6 w-6" />
+              </button>
+              
+              <div className="hidden sm:flex items-center space-x-3 ml-4">
                 <div className="text-sm font-medium text-white">
                   Welcome back, {user.firstName}!
                 </div>
                 <div className="w-2 h-2 bg-green-400 rounded-full"></div>
               </div>
-              
+            </div>
+            
+            <div className="flex items-center">
               <button
                 onClick={onLogout}
-                className="btn-ghost"
+                className="btn-primary bg-red-600 hover:bg-red-700"
               >
                 <LogOut className="h-4 w-4 mr-2" />
                 Logout

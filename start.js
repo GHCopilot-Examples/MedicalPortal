@@ -89,6 +89,33 @@ const cleanup = () => {
   });
 };
 
+// Function to check if MySQL database is ready
+async function checkMySQLReady() {
+  return new Promise((resolve) => {
+    const checkConnection = () => {
+      const mysql = spawn('docker', ['exec', 'bluekc_mysql', 'mysqladmin', '-u', 'root', '-prootpassword', 'ping'], {
+        stdio: 'pipe'
+      });
+      
+      mysql.on('close', (code) => {
+        if (code === 0) {
+          serviceLog('system', 'MySQL database is ready and responding!');
+          resolve();
+        } else {
+          serviceLog('system', 'MySQL not ready yet, retrying in 3 seconds...');
+          setTimeout(checkConnection, 3000);
+        }
+      });
+      
+      mysql.on('error', () => {
+        serviceLog('system', 'MySQL connection check failed, retrying in 3 seconds...');
+        setTimeout(checkConnection, 3000);
+      });
+    };
+    checkConnection();
+  });
+}
+
 // Handle cleanup on exit
 process.on('SIGINT', cleanup);
 process.on('SIGTERM', cleanup);
@@ -97,10 +124,10 @@ process.on('exit', cleanup);
 // Start services sequentially
 async function startServices() {
   try {
-    // 1. Start MySQL
+    // 1. Start MySQL and phpMyAdmin
     serviceLog('system', 'Starting MySQL database container...');
     await new Promise((resolve, reject) => {
-      const docker = spawn('docker-compose', ['up', '-d', 'mysql'], { 
+      const docker = spawn('docker-compose', ['up', '-d'], { 
         cwd: __dirname,
         stdio: 'pipe' 
       });
@@ -129,7 +156,7 @@ async function startServices() {
 
     // Wait for MySQL to initialize
     serviceLog('system', 'Waiting for MySQL initialization...');
-    await new Promise(resolve => setTimeout(resolve, 15000));
+    await new Promise(resolve => setTimeout(resolve, 10000));  // Reduced wait for initial database setup
 
     // 2. Install frontend dependencies if needed
     const fs = require('fs');
@@ -219,22 +246,22 @@ function displayStartupInfo() {
   console.log('\n🚀 BlueKC Healthcare Demo Portal is ready!');
   console.log('======================================');
   console.log('🌐 Application URLs:');
-  console.log('   • Frontend:          http://localhost:3001');
+  console.log('   • Frontend:          http://localhost:3000');
   console.log('   • Backend API:       http://localhost:5000');
   console.log('   • API Documentation: http://localhost:5000/swagger');
   console.log('   • MySQL Database:    localhost:3306');
+  console.log('   • phpMyAdmin:        http://localhost:8080');
   console.log('');
   console.log('👥 Demo Accounts:');
-  console.log('   • Patient:           patient@bluekc.com / password123');
-  console.log('   • Provider:          provider@bluekc.com / password123');
-  console.log('   • Admin:             admin@bluekc.com / password123');
+  console.log('   • Member:            john.doe@email.com / Password123!');
+  console.log('   • Provider:          jane.smith@email.com / Password123!');
   console.log('');
   console.log('📋 System Logs:');
   console.log('   All service logs are displayed above with timestamps');
   console.log('   MySQL logs are streaming in real-time');
   console.log('');
   console.log('✨ All services are now running with detailed logging!');
-  console.log('📱 Open your browser to http://localhost:3001 to access the portal');
+  console.log('📱 Open your browser to http://localhost:3000 to access the portal');
   console.log('');
   console.log('Press Ctrl+C to stop all services');
   console.log('\n======================================');

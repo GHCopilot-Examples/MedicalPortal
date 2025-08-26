@@ -4,6 +4,7 @@ import Login from './pages/Login.tsx'
 import Dashboard from './pages/Dashboard.tsx'
 import Claims from './pages/Claims.tsx'
 import Providers from './pages/Providers.tsx'
+import Appointments from './pages/Appointments.tsx'
 import Layout from './components/Layout.tsx'
 
 interface User {
@@ -18,6 +19,7 @@ interface User {
 function App() {
   const [user, setUser] = useState<User | null>(null)
   const [isLoading, setIsLoading] = useState(true)
+  const [loginError, setLoginError] = useState<string | null>(null)
 
   useEffect(() => {
     // Check for existing token on app load
@@ -42,18 +44,36 @@ function App() {
   }
 
   const handleLogin = async (email: string, password: string) => {
-    // For demo purposes, simulate a successful login
-    // In a real app, this would call an API with email and password
-    console.log('Demo login for:', email, 'with password length:', password.length) // Mock validation
-    const mockUser: User = {
-      id: 1,
-      firstName: 'John',
-      lastName: 'Doe',
-      email: email,
-      memberId: 'BKC-2024-001',
-      role: 'Member'
+    setLoginError(null)
+    try {
+      const response = await fetch('http://localhost:5000/api/auth/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ email, password })
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.message || 'Login failed')
+      }
+
+      const data = await response.json()
+      const mockUser: User = {
+        id: data.user?.id || 1,
+        firstName: data.user?.firstName || 'John',
+        lastName: data.user?.lastName || 'Doe',
+        email: data.user?.email || email,
+        memberId: data.user?.memberId || 'BKC-2024-001',
+        role: data.user?.role || 'Member'
+      }
+      login(data.token, mockUser)
+    } catch (error) {
+      console.error('Login error:', error)
+      setLoginError(error instanceof Error ? error.message : 'Login failed')
+      throw error
     }
-    login('demo-token', mockUser)
   }
 
   const logout = () => {
@@ -64,18 +84,18 @@ function App() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-bluekc-600"></div>
+      <div className="min-h-screen flex items-center justify-center bg-gray-900">
+        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-blue-600"></div>
       </div>
     )
   }
 
   return (
     <Router>
-      <div className="min-h-screen bg-gray-50">
+      <div className="min-h-screen bg-gray-900">
         {!user ? (
           <Routes>
-            <Route path="/login" element={<Login onLogin={handleLogin} />} />
+            <Route path="/login" element={<Login onLogin={handleLogin} error={loginError || undefined} />} />
             <Route path="*" element={<Navigate to="/login" replace />} />
           </Routes>
         ) : (
@@ -84,6 +104,7 @@ function App() {
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/claims" element={<Claims />} />
               <Route path="/providers" element={<Providers />} />
+              <Route path="/appointments" element={<Appointments />} />
               <Route path="*" element={<Navigate to="/dashboard" replace />} />
             </Routes>
           </Layout>

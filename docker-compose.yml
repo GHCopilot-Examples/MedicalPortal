@@ -17,17 +17,10 @@ services:
       --innodb-log-file-size=32M
       --max-connections=200
       --sql-mode=STRICT_TRANS_TABLES,NO_ZERO_DATE,NO_ZERO_IN_DATE,ERROR_FOR_DIVISION_BY_ZERO
-      --general-log=1
-      --general-log-file=/var/log/mysql/mysql.log
-      --log-error=/var/log/mysql/error.log
-      --slow-query-log=1
-      --slow-query-log-file=/var/log/mysql/slow.log
-      --long-query-time=2
     ports:
       - "3306:3306"
     volumes:
       - mysql_data:/var/lib/mysql
-      - mysql_logs:/var/log/mysql
       - ./database/init-scripts:/docker-entrypoint-initdb.d
     networks:
       - bluekc_network
@@ -52,39 +45,8 @@ services:
     networks:
       - bluekc_network
 
-  python-analytics:
-    build:
-      context: ./python-services/analytics
-      dockerfile: Dockerfile
-    container_name: bluekc_analytics
-    ports:
-      - "5001:5000"
-    environment:
-      - DATABASE_URL=mysql://bluekc_user:BlueKC_User_2024!@mysql:3306/bluekc_demo
-      - FLASK_ENV=development
-    depends_on:
-      - mysql
-    networks:
-      - bluekc_network
-
-  python-ml:
-    build:
-      context: ./python-services/ml-predictions
-      dockerfile: Dockerfile
-    container_name: bluekc_ml
-    ports:
-      - "5002:5000"
-    environment:
-      - DATABASE_URL=mysql://bluekc_user:BlueKC_User_2024!@mysql:3306/bluekc_demo
-      - FLASK_ENV=development
-    depends_on:
-      - mysql
-    networks:
-      - bluekc_network
-
 volumes:
   mysql_data:
-  mysql_logs:
 
 networks:
   bluekc_network:

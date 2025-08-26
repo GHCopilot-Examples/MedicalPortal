@@ -25,5 +25,8 @@
     "npm": ">=8.0.0"
   },
   "author": "BlueKC Demo",
-  "license": "MIT"
+  "license": "MIT",
+  "dependencies": {
+    "bcryptjs": "^3.0.2"
+  }
 }

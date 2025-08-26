@@ -17,6 +17,7 @@ public class ProvidersController : ControllerBase
     }
 
     [HttpGet]
+    [AllowAnonymous]
     public async Task<IActionResult> GetProviders()
     {
         try

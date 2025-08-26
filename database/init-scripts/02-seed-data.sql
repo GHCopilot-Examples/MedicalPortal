@@ -23,10 +23,10 @@ INSERT INTO healthcare_providers (npi, name, specialty, practice_name, address, 
 
 -- Insert Sample Users
 INSERT INTO users (email, password_hash, first_name, last_name, member_id, phone, date_of_birth, address, role) VALUES
-('john.doe@email.com', '$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/LewfaO7v6p/J6.123', 'John', 'Doe', 'BKC001234567', '(816) 555-1234', '1985-05-15', '123 Main St, Kansas City, MO 64111', 'member'),
-('jane.smith@email.com', '$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/LewfaO7v6p/J6.124', 'Jane', 'Smith', 'BKC001234568', '(913) 555-5678', '1990-08-22', '456 Oak Ave, Overland Park, KS 66211', 'member'),
-('mike.johnson@email.com', '$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/LewfaO7v6p/J6.125', 'Mike', 'Johnson', 'BKC001234569', '(816) 555-9012', '1978-12-03', '789 Pine Rd, Kansas City, MO 64112', 'member'),
-('admin@bluekc.com', '$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/LewfaO7v6p/J6.126', 'Admin', 'User', 'BKC000000001', '(816) 555-0000', '1980-01-01', '100 Admin Blvd, Kansas City, MO 64108', 'admin');
+('john.doe@email.com', '$2a$11$K7zerhNfsUWjcch5OLacNurMF2vh6xH1ApRrQyIWDbUQAnTKYcpbW', 'John', 'Doe', 'BKC001234567', '(816) 555-1234', '1985-05-15', '123 Main St, Kansas City, MO 64111', 'member'),
+('jane.smith@email.com', '$2a$11$K7zerhNfsUWjcch5OLacNurMF2vh6xH1ApRrQyIWDbUQAnTKYcpbW', 'Jane', 'Smith', 'BKC001234568', '(913) 555-5678', '1990-08-22', '456 Oak Ave, Overland Park, KS 66211', 'member'),
+('mike.johnson@email.com', '$2a$11$K7zerhNfsUWjcch5OLacNurMF2vh6xH1ApRrQyIWDbUQAnTKYcpbW', 'Mike', 'Johnson', 'BKC001234569', '(816) 555-9012', '1978-12-03', '789 Pine Rd, Kansas City, MO 64112', 'member'),
+('admin@bluekc.com', '$2a$11$K7zerhNfsUWjcch5OLacNurMF2vh6xH1ApRrQyIWDbUQAnTKYcpbW', 'Admin', 'User', 'BKC000000001', '(816) 555-0000', '1980-01-01', '100 Admin Blvd, Kansas City, MO 64108', 'admin');
 
 -- Insert Member Enrollments
 INSERT INTO member_enrollments (user_id, plan_id, enrollment_date, effective_date, status) VALUES
