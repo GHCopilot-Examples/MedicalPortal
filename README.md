@@ -1,4 +1,8 @@
-# Blue KC: Health Insurance Kansas City Portal
+# A comprehensive healthcare insurance management portal with professional dark theme design inspired by n8n.io. This application features modern full-stack architecture with **C#, Python, React, and MySQL**, showcasing a production-ready healthcare insurance interface with claims management, provider directory, and analytics dashboard.
+
+🔗 **GitHub Repository**: [https://github.com/GHCopilot-Examples/AzureDevOps](https://github.com/GHCopilot-Examples/AzureDevOps)
+
+## 📋 Current Statuse KC: Health Insurance Kansas City Portal
 
 A comprehensive healthcare insurance management portal with professional dark theme design inspired by n8n.io. This application features modern full-stack architecture with C#, Python, React, and MySQL, showcasing a production-ready healthcare insurance interface with claims management, provider directory, and analytics dashboard.
 
@@ -68,7 +72,7 @@ A comprehensive healthcare insurance management portal with professional dark th
 
 ```bash
 # Clone the repository
-git clone <repository-url>
+git clone https://github.com/GHCopilot-Examples/AzureDevOps.git
 cd bluekc_demo
 
 # Install all dependencies and start services
