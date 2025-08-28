@@ -1,0 +1,240 @@
+name: Deploy to Azure with Pulumi
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Environment to deploy to'
+        required: true
+        default: 'dev'
+        type: choice
+        options:
+        - dev
+        - staging
+        - production
+
+env:
+  PULUMI_ACCESS_TOKEN: ${{ secrets.PULUMI_ACCESS_TOKEN }}
+  ARM_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+  ARM_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+  ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+  ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+  AZURE_CREDENTIALS: ${{ secrets.AZURE_CREDENTIALS }}
+
+jobs:
+  # Preview infrastructure changes on pull requests
+  preview:
+    name: Preview Infrastructure Changes
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '18'
+        cache: 'npm'
+        cache-dependency-path: infra/package.json
+    
+    - name: Install infrastructure dependencies
+      working-directory: infra
+      run: npm ci
+    
+    - name: Configure Azure CLI
+      uses: azure/login@v1
+      with:
+        creds: ${{ secrets.AZURE_CREDENTIALS }}
+    
+    - name: Pulumi Preview
+      uses: pulumi/actions@v6
+      with:
+        command: preview
+        stack-name: ${{ github.repository_owner }}/bluekc-healthcare-dev
+        work-dir: infra
+        comment-on-pr: true
+        github-token: ${{ secrets.GITHUB_TOKEN }}
+        upsert: true
+      env:
+        PULUMI_ACCESS_TOKEN: ${{ secrets.PULUMI_ACCESS_TOKEN }}
+
+  # Deploy infrastructure and application
+  deploy:
+    name: Deploy to Azure
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    
+    outputs:
+      acr-login-server: ${{ steps.pulumi-up.outputs.containerRegistryLoginServer }}
+      acr-username: ${{ steps.pulumi-up.outputs.acrUsername }}
+      resource-group: ${{ steps.pulumi-up.outputs.resourceGroupNameOutput }}
+      app-url: ${{ steps.pulumi-up.outputs.containerAppUrl }}
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '18'
+        cache: 'npm'
+        cache-dependency-path: infra/package.json
+    
+    - name: Install infrastructure dependencies
+      working-directory: infra
+      run: npm ci
+    
+    - name: Configure Azure CLI
+      uses: azure/login@v1
+      with:
+        creds: ${{ secrets.AZURE_CREDENTIALS }}
+    
+    - name: Set environment based on branch
+      id: set-env
+      run: |
+        if [[ "${{ github.ref }}" == "refs/heads/main" ]]; then
+          echo "environment=production" >> $GITHUB_OUTPUT
+          echo "stack-name=${{ github.repository_owner }}/bluekc-healthcare-production" >> $GITHUB_OUTPUT
+        elif [[ "${{ github.ref }}" == "refs/heads/develop" ]]; then
+          echo "environment=staging" >> $GITHUB_OUTPUT
+          echo "stack-name=${{ github.repository_owner }}/bluekc-healthcare-staging" >> $GITHUB_OUTPUT
+        else
+          echo "environment=dev" >> $GITHUB_OUTPUT
+          echo "stack-name=${{ github.repository_owner }}/bluekc-healthcare-dev" >> $GITHUB_OUTPUT
+        fi
+        
+        if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+          echo "environment=${{ github.event.inputs.environment }}" >> $GITHUB_OUTPUT
+          echo "stack-name=${{ github.repository_owner }}/bluekc-healthcare-${{ github.event.inputs.environment }}" >> $GITHUB_OUTPUT
+        fi
+    
+    - name: Pulumi Infrastructure Deployment
+      id: pulumi-up
+      uses: pulumi/actions@v6
+      with:
+        command: up
+        stack-name: ${{ steps.set-env.outputs.stack-name }}
+        work-dir: infra
+        upsert: true
+      env:
+        PULUMI_ACCESS_TOKEN: ${{ secrets.PULUMI_ACCESS_TOKEN }}
+        PULUMI_CONFIG_bluekc:environment: ${{ steps.set-env.outputs.environment }}
+        PULUMI_CONFIG_bluekc:appName: "bluekc-healthcare"
+    
+    - name: Build Docker image
+      run: |
+        docker build -t bluekc-healthcare:${{ github.sha }} .
+        docker tag bluekc-healthcare:${{ github.sha }} bluekc-healthcare:latest
+    
+    - name: Login to Azure Container Registry
+      run: |
+        echo "${{ steps.pulumi-up.outputs.acrPassword }}" | docker login \
+          ${{ steps.pulumi-up.outputs.containerRegistryLoginServer }} \
+          -u ${{ steps.pulumi-up.outputs.acrUsername }} \
+          --password-stdin
+    
+    - name: Push Docker image to ACR
+      run: |
+        docker tag bluekc-healthcare:latest \
+          ${{ steps.pulumi-up.outputs.containerRegistryLoginServer }}/bluekc-healthcare:latest
+        docker tag bluekc-healthcare:latest \
+          ${{ steps.pulumi-up.outputs.containerRegistryLoginServer }}/bluekc-healthcare:${{ github.sha }}
+        
+        docker push ${{ steps.pulumi-up.outputs.containerRegistryLoginServer }}/bluekc-healthcare:latest
+        docker push ${{ steps.pulumi-up.outputs.containerRegistryLoginServer }}/bluekc-healthcare:${{ github.sha }}
+    
+    - name: Update Container App with new image
+      uses: pulumi/actions@v6
+      with:
+        command: up
+        stack-name: ${{ steps.set-env.outputs.stack-name }}
+        work-dir: infra
+      env:
+        PULUMI_ACCESS_TOKEN: ${{ secrets.PULUMI_ACCESS_TOKEN }}
+        PULUMI_CONFIG_bluekc:environment: ${{ steps.set-env.outputs.environment }}
+        PULUMI_CONFIG_bluekc:appName: "bluekc-healthcare"
+    
+    - name: Run application health check
+      run: |
+        echo "Waiting for application deployment to complete..."
+        sleep 60
+        
+        APP_URL="${{ steps.pulumi-up.outputs.containerAppUrl }}"
+        echo "Checking application health at: $APP_URL"
+        
+        # Retry health check up to 10 times with 30-second intervals
+        for i in {1..10}; do
+          if curl -f --connect-timeout 30 --max-time 60 "$APP_URL" > /dev/null 2>&1; then
+            echo "✅ Application is healthy and responding!"
+            break
+          else
+            echo "⏳ Attempt $i/10: Application not ready yet, waiting 30 seconds..."
+            if [ $i -eq 10 ]; then
+              echo "❌ Application health check failed after 10 attempts"
+              exit 1
+            fi
+            sleep 30
+          fi
+        done
+    
+    - name: Generate deployment summary
+      run: |
+        echo "# 🚀 Deployment Summary" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "## 📊 Deployment Details" >> $GITHUB_STEP_SUMMARY
+        echo "- **Environment**: ${{ steps.set-env.outputs.environment }}" >> $GITHUB_STEP_SUMMARY
+        echo "- **Resource Group**: ${{ steps.pulumi-up.outputs.resourceGroupNameOutput }}" >> $GITHUB_STEP_SUMMARY
+        echo "- **Container Registry**: ${{ steps.pulumi-up.outputs.containerRegistryLoginServer }}" >> $GITHUB_STEP_SUMMARY
+        echo "- **Application URL**: ${{ steps.pulumi-up.outputs.containerAppUrl }}" >> $GITHUB_STEP_SUMMARY
+        echo "- **Git SHA**: ${{ github.sha }}" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "## 🎯 Next Steps" >> $GITHUB_STEP_SUMMARY
+        echo "1. Visit your application: [${{ steps.pulumi-up.outputs.containerAppUrl }}](${{ steps.pulumi-up.outputs.containerAppUrl }})" >> $GITHUB_STEP_SUMMARY
+        echo "2. Monitor resources in the [Azure Portal](https://portal.azure.com)" >> $GITHUB_STEP_SUMMARY
+        echo "3. Check application logs in the Container Apps environment" >> $GITHUB_STEP_SUMMARY
+
+  # Cleanup preview stacks (optional)
+  cleanup:
+    name: Cleanup Preview Resources
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request' && github.event.action == 'closed'
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '18'
+        cache: 'npm'
+        cache-dependency-path: infra/package.json
+    
+    - name: Install infrastructure dependencies
+      working-directory: infra
+      run: npm ci
+    
+    - name: Configure Azure CLI
+      uses: azure/login@v1
+      with:
+        creds: ${{ secrets.AZURE_CREDENTIALS }}
+    
+    - name: Destroy preview resources
+      uses: pulumi/actions@v6
+      with:
+        command: destroy
+        stack-name: ${{ github.repository_owner }}/bluekc-healthcare-dev
+        work-dir: infra
+      env:
+        PULUMI_ACCESS_TOKEN: ${{ secrets.PULUMI_ACCESS_TOKEN }}
+      continue-on-error: true

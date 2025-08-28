@@ -1,0 +1,52 @@
+name: Infrastructure Preview
+
+on:
+  pull_request:
+    branches:
+      - main
+      - develop
+    paths:
+      - 'infra/**'
+      - 'Dockerfile'
+      - '.github/workflows/deploy-to-azure.yml'
+
+env:
+  PULUMI_ACCESS_TOKEN: ${{ secrets.PULUMI_ACCESS_TOKEN }}
+  ARM_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+  ARM_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+  ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+  ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+jobs:
+  preview:
+    name: Preview Infrastructure Changes
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '18'
+        cache: 'npm'
+        cache-dependency-path: infra/package.json
+    
+    - name: Install infrastructure dependencies
+      working-directory: infra
+      run: npm ci
+    
+    - name: Pulumi Preview
+      uses: pulumi/actions@v6
+      with:
+        command: preview
+        stack-name: ${{ github.repository_owner }}/bluekc-healthcare-preview-${{ github.event.number }}
+        work-dir: infra
+        comment-on-pr: true
+        github-token: ${{ secrets.GITHUB_TOKEN }}
+        upsert: true
+      env:
+        PULUMI_ACCESS_TOKEN: ${{ secrets.PULUMI_ACCESS_TOKEN }}
+        PULUMI_CONFIG_bluekc:environment: preview
+        PULUMI_CONFIG_bluekc:appName: "bluekc-healthcare-pr-${{ github.event.number }}"

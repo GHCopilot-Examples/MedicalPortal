@@ -1,0 +1,4 @@
+config:
+  azure-native:location: East US
+  bluekc:environment: dev
+  bluekc:appName: bluekc-healthcare
