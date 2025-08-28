@@ -63,48 +63,25 @@ function serviceLog(service, message, showUTC = false) {
 
 // Function to stream MySQL logs in real-time
 function streamMySQLLogs() {
-    // Try both possible container names
-    const containerNames = ['monas_mysql', 'monas_health_mysql'];
-    let containerFound = false;
+    const mysqlLogs = spawn('docker', ['logs', '-f', 'monas_mysql'], {
+        stdio: 'pipe'
+    });
     
-    const tryStreamLogs = (index) => {
-        if (index >= containerNames.length) {
-            if (!containerFound) {
-                serviceLog('system', 'No MySQL container found for log streaming');
-            }
-            return;
+    processes.push(mysqlLogs);
+    
+    mysqlLogs.stdout.on('data', (data) => {
+        const output = data.toString().trim();
+        if (output) {
+            serviceLog('mysql', output, true);
         }
-        
-        const containerName = containerNames[index];
-        const mysqlLogs = spawn('docker', ['logs', '-f', containerName], {
-            stdio: 'pipe'
-        });
-        
-        mysqlLogs.on('error', (error) => {
-            // Container doesn't exist, try next one
-            tryStreamLogs(index + 1);
-        });
-        
-        mysqlLogs.stdout.on('data', (data) => {
-            containerFound = true;
-            const output = data.toString().trim();
-            if (output) {
-                serviceLog('mysql', output, true);
-            }
-        });
-        
-        mysqlLogs.stderr.on('data', (data) => {
-            containerFound = true;
-            const output = data.toString().trim();
-            if (output) {
-                serviceLog('mysql', output, true);
-            }
-        });
-        
-        processes.push(mysqlLogs);
-    };
+    });
     
-    tryStreamLogs(0);
+    mysqlLogs.stderr.on('data', (data) => {
+        const output = data.toString().trim();
+        if (output) {
+            serviceLog('mysql', output, true);
+        }
+    });
 }
 
 // Cleanup function
@@ -123,8 +100,8 @@ const cleanup = () => {
   
   // Stop Docker containers
   serviceLog('system', 'Stopping MySQL container...');
-  exec('docker stop monas_mysql monas_health_mysql 2>/dev/null || true', { cwd: __dirname }, (err) => {
-    exec('docker rm monas_mysql monas_health_mysql 2>/dev/null || true', { cwd: __dirname }, (err) => {
+  exec('docker stop monas_mysql 2>/dev/null || true', { cwd: __dirname }, (err) => {
+    exec('docker rm monas_mysql 2>/dev/null || true', { cwd: __dirname }, (err) => {
       if (err) {
         serviceLog('system', 'Note: MySQL container may not have been running');
       } else {
@@ -139,33 +116,24 @@ const cleanup = () => {
 // Function to check if MySQL database is ready
 async function checkMySQLReady() {
   return new Promise((resolve) => {
-    const containerNames = ['monas_mysql', 'monas_health_mysql'];
-    
-    const checkConnection = (index = 0) => {
-      if (index >= containerNames.length) {
-        serviceLog('system', 'No MySQL container found for connection check');
-        resolve();
-        return;
-      }
-      
-      const containerName = containerNames[index];
-      const mysql = spawn('docker', ['exec', containerName, 'mysqladmin', '-u', 'root', '-pMonasHealth_Root_2024!', 'ping'], {
+    const checkConnection = () => {
+      const mysql = spawn('docker', ['exec', 'monas_mysql', 'mysqladmin', '-u', 'root', '-pMonasHealth_Root_2024!', 'ping'], {
         stdio: 'pipe'
       });
       
       mysql.on('close', (code) => {
         if (code === 0) {
-          serviceLog('system', `MySQL database (${containerName}) is ready and responding!`);
+          serviceLog('system', 'MySQL database is ready and responding!');
           resolve();
         } else {
-          // Try next container
-          checkConnection(index + 1);
+          serviceLog('system', 'MySQL not ready yet, retrying in 3 seconds...');
+          setTimeout(checkConnection, 3000);
         }
       });
       
       mysql.on('error', () => {
-        // Try next container
-        checkConnection(index + 1);
+        serviceLog('system', 'MySQL connection check failed, retrying in 3 seconds...');
+        setTimeout(checkConnection, 3000);
       });
     };
     checkConnection();
@@ -184,110 +152,65 @@ async function startServices() {
     await cleanupPortsAndProcesses();
     
     // 1. Start MySQL database container
-    serviceLog('system', 'Checking MySQL database container...');
+    serviceLog('system', 'Starting MySQL database container...');
     await new Promise((resolve, reject) => {
-      // Check if container exists
-      exec('docker ps -a --filter name=monas_mysql --format "{{.Names}}"', { cwd: __dirname }, (err, stdout) => {
-        const containerExists = stdout.trim() === 'monas_mysql';
-        
-        if (containerExists) {
-          // Check if container is running
-          exec('docker ps --filter name=monas_mysql --format "{{.Names}}"', { cwd: __dirname }, (err, stdout) => {
-            const containerRunning = stdout.trim() === 'monas_mysql';
-            
-            if (containerRunning) {
-              serviceLog('system', 'MySQL container is already running, reusing it...');
+      // First, ensure any existing container is stopped and removed
+      exec('docker stop monas_mysql 2>/dev/null || true && docker rm monas_mysql 2>/dev/null || true', 
+        { cwd: __dirname }, 
+        (err) => {
+          // Start new MySQL container with same configuration as docker-compose
+          const dockerArgs = [
+            'run', '-d',
+            '--name', 'monas_mysql',
+            '-p', '3306:3306',
+            '-e', 'MYSQL_ROOT_PASSWORD=MonasHealth_Root_2024!',
+            '-e', 'MYSQL_DATABASE=monas_health_demo',
+            '-e', 'MYSQL_USER=monas_health_user',
+            '-e', 'MYSQL_PASSWORD=MonasHealth_User_2024!',
+            '-v', 'monas_mysql_data:/var/lib/mysql',
+            '-v', `${__dirname}/database/init-scripts:/docker-entrypoint-initdb.d`,
+            'mysql:8.0.43',
+            '--pid-file=/tmp/mysql.pid',
+            '--skip-host-cache',
+            '--skip-name-resolve',
+            '--innodb-buffer-pool-size=128M',
+            '--innodb-log-file-size=32M',
+            '--max-connections=200',
+            '--sql-mode=STRICT_TRANS_TABLES,NO_ZERO_DATE,NO_ZERO_IN_DATE,ERROR_FOR_DIVISION_BY_ZERO'
+          ];
+          
+          const docker = spawn('docker', dockerArgs, { 
+            cwd: __dirname,
+            stdio: 'pipe' 
+          });
+          
+          docker.stdout.on('data', (data) => {
+            serviceLog('docker', data.toString().trim());
+          });
+          
+          docker.stderr.on('data', (data) => {
+            serviceLog('docker', data.toString().trim());
+          });
+          
+          docker.on('close', (code) => {
+            if (code === 0) {
+              serviceLog('system', 'MySQL container started successfully');
               resolve();
             } else {
-              serviceLog('system', 'Starting existing MySQL container...');
-              const dockerStart = spawn('docker', ['start', 'monas_mysql'], { 
-                cwd: __dirname,
-                stdio: 'pipe' 
-              });
-              
-              dockerStart.stdout.on('data', (data) => {
-                serviceLog('docker', data.toString().trim());
-              });
-              
-              dockerStart.stderr.on('data', (data) => {
-                serviceLog('docker', data.toString().trim());
-              });
-              
-              dockerStart.on('close', (code) => {
-                if (code === 0) {
-                  serviceLog('system', 'MySQL container started successfully');
-                  resolve();
-                } else {
-                  reject(new Error(`Docker start failed with code ${code}`));
-                }
-              });
+              reject(new Error(`Docker failed with code ${code}`));
             }
           });
-        } else {
-          // Container doesn't exist, create new one
-          serviceLog('system', 'Creating new MySQL container...');
-          // First, ensure any existing container is stopped and removed
-          exec('docker stop monas_mysql 2>/dev/null || true && docker rm monas_mysql 2>/dev/null || true', 
-            { cwd: __dirname }, 
-            (err) => {
-              // Start new MySQL container with same configuration as docker-compose
-              const dockerArgs = [
-                'run', '-d',
-                '--name', 'monas_mysql',
-                '-p', '3306:3306',
-                '-e', 'MYSQL_ROOT_PASSWORD=MonasHealth_Root_2024!',
-                '-e', 'MYSQL_DATABASE=monas_health_demo',
-                '-e', 'MYSQL_USER=monas_health_user',
-                '-e', 'MYSQL_PASSWORD=MonasHealth_User_2024!',
-                '-v', 'monas_mysql_data:/var/lib/mysql',
-                '-v', `${__dirname}/database/init-scripts:/docker-entrypoint-initdb.d`,
-                'mysql:8.0.43',
-                '--pid-file=/tmp/mysql.pid',
-                '--skip-host-cache',
-                '--skip-name-resolve',
-                '--innodb-buffer-pool-size=128M',
-                '--innodb-log-file-size=32M',
-                '--max-connections=200',
-                '--sql-mode=STRICT_TRANS_TABLES,NO_ZERO_DATE,NO_ZERO_IN_DATE,ERROR_FOR_DIVISION_BY_ZERO'
-              ];
-              
-              const docker = spawn('docker', dockerArgs, { 
-                cwd: __dirname,
-                stdio: 'pipe' 
-              });
-              
-              docker.stdout.on('data', (data) => {
-                serviceLog('docker', data.toString().trim());
-              });
-              
-              docker.stderr.on('data', (data) => {
-                serviceLog('docker', data.toString().trim());
-              });
-              
-              docker.on('close', (code) => {
-                if (code === 0) {
-                  serviceLog('system', 'MySQL container created and started successfully');
-                  resolve();
-                } else {
-                  reject(new Error(`Docker failed with code ${code}`));
-                }
-              });
-            }
-          );
         }
-      });
+      );
     });
 
     // Start streaming MySQL logs immediately
     serviceLog('system', 'Starting MySQL log monitoring...');
     setTimeout(() => streamMySQLLogs(), 2000);
 
-    // Wait for MySQL to initialize and be ready for connections
+    // Wait for MySQL to initialize
     serviceLog('system', 'Waiting for MySQL initialization...');
-    await new Promise(resolve => setTimeout(resolve, 15000));  // Wait for MySQL to fully initialize
-    
-    // Check if MySQL is actually ready before proceeding
-    await checkMySQLReady();
+    await new Promise(resolve => setTimeout(resolve, 10000));  // Reduced wait for initial database setup
 
     // 2. Install frontend dependencies if needed
     const fs = require('fs');

@@ -22,8 +22,7 @@ builder.Services.AddSwaggerGen();
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
 {
     var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
-    // Use a specific MySQL version instead of auto-detect to avoid connection issues during startup
-    options.UseMySql(connectionString, new MySqlServerVersion(new Version(8, 0, 43)));
+    options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString));
 });
 
 // Add CORS

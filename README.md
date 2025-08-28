@@ -14,9 +14,431 @@ Healthcare insurance management portal with **C#, Python, React, and MySQL**.
 - 🔒 Container security scanning with Trivy
 - 🐳 Unified Docker deployment
 
+## Architecture Overview
+
+### System Architecture - Layered View
+
+```mermaid
+graph TB
+    subgraph "🌐 Client Layer"
+        LP["🏠 Landing Page<br/>(Port 3000)<br/>React + Vite"]
+        FE["🖥️ Portal Frontend<br/>(Port 5173)<br/>React + TypeScript + Tailwind"]
+    end
+    
+    subgraph "🔄 Load Balancer / Reverse Proxy Layer"
+        NGINX["🔀 Nginx<br/>Reverse Proxy<br/>(Production)"]
+    end
+    
+    subgraph "⚡ API Gateway Layer"
+        API["🔧 .NET Core Web API<br/>(Port 5000)<br/>C# + Entity Framework"]
+    end
+    
+    subgraph "🧠 Microservices Layer"
+        direction LR
+        ANALYTICS["📊 Analytics Service<br/>(Port 8001)<br/>Python Flask"]
+        ML["🤖 ML Predictions<br/>(Port 8002)<br/>Python Scikit-learn"]
+    end
+    
+    subgraph "💾 Data Layer"
+        DB["🗄️ MySQL Database<br/>(Port 3306)<br/>Healthcare Data"]
+    end
+    
+    subgraph "🚀 Infrastructure Layer"
+        DOCKER["🐳 Docker<br/>Containerization"]
+        PULUMI["☁️ Pulumi<br/>Infrastructure as Code"]
+        GITHUB["🔄 GitHub Actions<br/>CI/CD Pipeline"]
+    end
+    
+    %% Connections
+    LP --> NGINX
+    FE --> NGINX
+    NGINX --> API
+    API --> ANALYTICS
+    API --> ML
+    API --> DB
+    ANALYTICS --> DB
+    ML --> DB
+    
+    %% Styling
+    classDef frontend fill:#e1f5fe,stroke:#01579b,stroke-width:2px,color:#000
+    classDef backend fill:#f3e5f5,stroke:#4a148c,stroke-width:2px,color:#000
+    classDef data fill:#e8f5e8,stroke:#1b5e20,stroke-width:2px,color:#000
+    classDef infra fill:#fff3e0,stroke:#e65100,stroke-width:2px,color:#000
+    classDef proxy fill:#ffebee,stroke:#c62828,stroke-width:2px,color:#000
+    
+    class LP,FE frontend
+    class API,ANALYTICS,ML backend
+    class DB data
+    class DOCKER,PULUMI,GITHUB infra
+    class NGINX proxy
+```
+
+### Communication Flow Diagram
+
+```mermaid
+sequenceDiagram
+    participant U as 👤 User
+    participant LP as 🏠 Landing Page
+    participant FE as 🖥️ Portal Frontend
+    participant API as 🔧 .NET API
+    participant AN as 📊 Analytics Service
+    participant ML as 🤖 ML Service
+    participant DB as 🗄️ MySQL DB
+    
+    Note over U,DB: Authentication Flow
+    U->>LP: 1. Visit landing page
+    LP->>FE: 2. Redirect to portal login
+    FE->>API: 3. POST /api/auth/login
+    API->>DB: 4. Validate credentials
+    DB-->>API: 5. User data
+    API-->>FE: 6. JWT Token
+    FE-->>U: 7. Dashboard access
+    
+    Note over U,DB: Claims Management Flow
+    U->>FE: 8. View claims
+    FE->>API: 9. GET /api/claims (with JWT)
+    API->>DB: 10. Query claims data
+    DB-->>API: 11. Claims records
+    API->>AN: 12. GET /analytics/claims-trends
+    AN->>DB: 13. Aggregate claims data
+    DB-->>AN: 14. Analytics data
+    AN-->>API: 15. Claims insights
+    API-->>FE: 16. Claims + Analytics
+    FE-->>U: 17. Rich claims dashboard
+    
+    Note over U,DB: ML Predictions Flow
+    U->>FE: 18. Request cost predictions
+    FE->>API: 19. GET /api/predictions/costs
+    API->>ML: 20. POST /predict/claim-costs
+    ML->>DB: 21. Historical claims data
+    DB-->>ML: 22. Training dataset
+    ML-->>API: 23. Cost predictions
+    API-->>FE: 24. Predicted costs
+    FE-->>U: 25. Cost forecasting display
+```
+
+### User Journey Flow
+
+```mermaid
+flowchart TD
+    START([🎯 User Starts Journey])
+    
+    subgraph "🏠 Landing Experience"
+        LAND[🌟 Landing Page Visit]
+        LEARN[📖 Learn About Services]
+        CTA[🔘 Call-to-Action Click]
+    end
+    
+    subgraph "🔐 Authentication"
+        LOGIN[🔑 Login Form]
+        AUTH{✅ Authenticated?}
+        REGISTER[📝 Registration]
+    end
+    
+    subgraph "📊 Dashboard Experience"
+        DASH[🏥 Healthcare Dashboard]
+        PROFILE[👤 Profile Overview]
+        QUICKSTATS[📈 Quick Health Stats]
+    end
+    
+    subgraph "🏥 Claims Management"
+        CLAIMS[📋 View Claims]
+        CLAIMDETAIL[🔍 Claim Details]
+        NEWCLAIM[➕ Submit New Claim]
+        CLAIMTRACK[📍 Track Claim Status]
+    end
+    
+    subgraph "👨‍⚕️ Provider Services"
+        PROVIDERS[🏪 Find Providers]
+        PROVIDERSEARCH[🔍 Search & Filter]
+        APPOINTMENT[📅 Book Appointment]
+        HISTORY[📚 Appointment History]
+    end
+    
+    subgraph "🤖 AI-Powered Features"
+        ANALYTICS[📊 Personal Analytics]
+        PREDICTIONS[🔮 Cost Predictions]
+        INSIGHTS[💡 Health Insights]
+        RECOMMENDATIONS[🎯 Recommendations]
+    end
+    
+    %% Main Flow
+    START --> LAND
+    LAND --> LEARN
+    LEARN --> CTA
+    CTA --> LOGIN
+    LOGIN --> AUTH
+    AUTH -->|Yes| DASH
+    AUTH -->|No| REGISTER
+    REGISTER --> LOGIN
+    
+    %% Dashboard Flows
+    DASH --> PROFILE
+    DASH --> QUICKSTATS
+    DASH --> CLAIMS
+    DASH --> PROVIDERS
+    DASH --> ANALYTICS
+    
+    %% Claims Flow
+    CLAIMS --> CLAIMDETAIL
+    CLAIMS --> NEWCLAIM
+    CLAIMS --> CLAIMTRACK
+    
+    %% Provider Flow
+    PROVIDERS --> PROVIDERSEARCH
+    PROVIDERSEARCH --> APPOINTMENT
+    APPOINTMENT --> HISTORY
+    
+    %% AI Flow
+    ANALYTICS --> PREDICTIONS
+    PREDICTIONS --> INSIGHTS
+    INSIGHTS --> RECOMMENDATIONS
+    
+    %% Styling
+    classDef landing fill:#e3f2fd,stroke:#1565c0,stroke-width:3px
+    classDef auth fill:#f3e5f5,stroke:#7b1fa2,stroke-width:3px
+    classDef dashboard fill:#e8f5e8,stroke:#2e7d32,stroke-width:3px
+    classDef claims fill:#fff3e0,stroke:#f57c00,stroke-width:3px
+    classDef providers fill:#fce4ec,stroke:#c2185b,stroke-width:3px
+    classDef ai fill:#f1f8e9,stroke:#558b2f,stroke-width:3px
+    classDef start fill:#ffcdd2,stroke:#d32f2f,stroke-width:4px
+    
+    class LAND,LEARN,CTA landing
+    class LOGIN,AUTH,REGISTER auth
+    class DASH,PROFILE,QUICKSTATS dashboard
+    class CLAIMS,CLAIMDETAIL,NEWCLAIM,CLAIMTRACK claims
+    class PROVIDERS,PROVIDERSEARCH,APPOINTMENT,HISTORY providers
+    class ANALYTICS,PREDICTIONS,INSIGHTS,RECOMMENDATIONS ai
+    class START start
+```
+
+### Technical Architecture - Component Interaction
+
+```mermaid
+graph LR
+    subgraph "🖥️ Frontend Ecosystem"
+        direction TB
+        LP[🏠 Landing Page<br/>React + Vite<br/>Port 3000]
+        FE[🖥️ Portal App<br/>React + TypeScript<br/>Tailwind CSS<br/>Port 5173]
+        
+        subgraph "Frontend Services"
+            API_CLIENT[🔌 API Client<br/>Axios/Fetch]
+            AUTH_SERVICE[🔐 Auth Service<br/>JWT Handling]
+            ROUTER[🛣️ React Router<br/>SPA Navigation]
+        end
+        
+        FE --> API_CLIENT
+        FE --> AUTH_SERVICE
+        FE --> ROUTER
+    end
+    
+    subgraph "🔧 Backend Ecosystem"
+        direction TB
+        WEB_API[🌐 .NET Core Web API<br/>Port 5000]
+        
+        subgraph "API Controllers"
+            AUTH_CTRL[🔑 Auth Controller<br/>JWT Generation]
+            CLAIMS_CTRL[📋 Claims Controller<br/>CRUD Operations]
+            PROVIDERS_CTRL[👨‍⚕️ Providers Controller<br/>Directory Management]
+            APPT_CTRL[📅 Appointments Controller<br/>Booking System]
+        end
+        
+        subgraph "Business Services"
+            AUTH_SVC[🔐 Auth Service<br/>User Management]
+            CLAIM_SVC[📋 Claim Service<br/>Business Logic]
+            PROVIDER_SVC[🏪 Provider Service<br/>Directory Logic]
+            USER_SVC[👤 User Service<br/>Profile Management]
+        end
+        
+        subgraph "Data Access"
+            EF_CONTEXT[🗃️ EF Core Context<br/>ApplicationDbContext]
+            MODELS[📦 Domain Models<br/>User, Claim, Provider, etc.]
+        end
+        
+        WEB_API --> AUTH_CTRL
+        WEB_API --> CLAIMS_CTRL
+        WEB_API --> PROVIDERS_CTRL
+        WEB_API --> APPT_CTRL
+        
+        AUTH_CTRL --> AUTH_SVC
+        CLAIMS_CTRL --> CLAIM_SVC
+        PROVIDERS_CTRL --> PROVIDER_SVC
+        APPT_CTRL --> USER_SVC
+        
+        AUTH_SVC --> EF_CONTEXT
+        CLAIM_SVC --> EF_CONTEXT
+        PROVIDER_SVC --> EF_CONTEXT
+        USER_SVC --> EF_CONTEXT
+        
+        EF_CONTEXT --> MODELS
+    end
+    
+    subgraph "🐍 Python Microservices"
+        direction TB
+        ANALYTICS_API[📊 Analytics API<br/>Flask + NumPy<br/>Port 8001]
+        ML_API[🤖 ML Predictions API<br/>Flask + Scikit-learn<br/>Port 8002]
+        
+        subgraph "Analytics Features"
+            CLAIMS_ANALYTICS[📈 Claims Trends<br/>Statistical Analysis]
+            USER_ANALYTICS[👥 User Behavior<br/>Usage Patterns]
+            COST_ANALYTICS[💰 Cost Analysis<br/>Expense Tracking]
+        end
+        
+        subgraph "ML Features"
+            COST_PREDICTION[💸 Cost Prediction<br/>Random Forest]
+            CLAIM_PREDICTION[🔮 Claim Outcome<br/>Classification Model]
+            RISK_ASSESSMENT[⚠️ Risk Assessment<br/>Health Scoring]
+        end
+        
+        ANALYTICS_API --> CLAIMS_ANALYTICS
+        ANALYTICS_API --> USER_ANALYTICS
+        ANALYTICS_API --> COST_ANALYTICS
+        
+        ML_API --> COST_PREDICTION
+        ML_API --> CLAIM_PREDICTION
+        ML_API --> RISK_ASSESSMENT
+    end
+    
+    subgraph "🗄️ Data Layer"
+        direction TB
+        MYSQL[(🗃️ MySQL Database<br/>Port 3306)]
+        
+        subgraph "Database Schema"
+            USERS_TABLE[👥 Users Table<br/>Authentication & Profiles]
+            CLAIMS_TABLE[📋 Claims Table<br/>Insurance Claims]
+            PROVIDERS_TABLE[🏥 Providers Table<br/>Healthcare Directory]
+            APPOINTMENTS_TABLE[📅 Appointments Table<br/>Booking Records]
+            PLANS_TABLE[📄 Insurance Plans<br/>Coverage Details]
+        end
+        
+        MYSQL --> USERS_TABLE
+        MYSQL --> CLAIMS_TABLE
+        MYSQL --> PROVIDERS_TABLE
+        MYSQL --> APPOINTMENTS_TABLE
+        MYSQL --> PLANS_TABLE
+    end
+    
+    %% Cross-layer connections
+    API_CLIENT --> WEB_API
+    WEB_API --> ANALYTICS_API
+    WEB_API --> ML_API
+    EF_CONTEXT --> MYSQL
+    ANALYTICS_API --> MYSQL
+    ML_API --> MYSQL
+    
+    %% Styling
+    classDef frontend fill:#e1f5fe,stroke:#01579b,stroke-width:2px
+    classDef backend fill:#f3e5f5,stroke:#4a148c,stroke-width:2px
+    classDef python fill:#fff8e1,stroke:#f57f17,stroke-width:2px
+    classDef database fill:#e8f5e8,stroke:#1b5e20,stroke-width:2px
+    classDef service fill:#fce4ec,stroke:#ad1457,stroke-width:2px
+    
+    class LP,FE,API_CLIENT,AUTH_SERVICE,ROUTER frontend
+    class WEB_API,AUTH_CTRL,CLAIMS_CTRL,PROVIDERS_CTRL,APPT_CTRL,AUTH_SVC,CLAIM_SVC,PROVIDER_SVC,USER_SVC,EF_CONTEXT,MODELS backend
+    class ANALYTICS_API,ML_API,CLAIMS_ANALYTICS,USER_ANALYTICS,COST_ANALYTICS,COST_PREDICTION,CLAIM_PREDICTION,RISK_ASSESSMENT python
+    class MYSQL,USERS_TABLE,CLAIMS_TABLE,PROVIDERS_TABLE,APPOINTMENTS_TABLE,PLANS_TABLE database
+```
+
+### Deployment Architecture
+
+```mermaid
+graph TB
+    subgraph "🌐 Production Environment"
+        direction TB
+        
+        subgraph "🔀 Load Balancer"
+            LB[⚖️ Load Balancer<br/>Nginx/CloudFlare]
+        end
+        
+        subgraph "🐳 Container Orchestration"
+            direction LR
+            
+            subgraph "Web Tier"
+                WEB1[🌐 Web Container 1<br/>Frontend + API<br/>Port 80]
+                WEB2[🌐 Web Container 2<br/>Frontend + API<br/>Port 80]
+            end
+            
+            subgraph "Service Tier"
+                ANALYTICS_CONTAINER[📊 Analytics Service<br/>Python Flask<br/>Port 8001]
+                ML_CONTAINER[🤖 ML Service<br/>Python Scikit-learn<br/>Port 8002]
+            end
+        end
+        
+        subgraph "💾 Database Tier"
+            PRIMARY_DB[(🗄️ MySQL Primary<br/>Port 3306)]
+            REPLICA_DB[(🗄️ MySQL Replica<br/>Read-Only)]
+        end
+        
+        subgraph "☁️ Cloud Infrastructure"
+            STORAGE[📦 Blob Storage<br/>File Assets]
+            BACKUP[💾 Database Backup<br/>Automated Snapshots]
+            MONITOR[📊 Monitoring<br/>Application Insights]
+        end
+    end
+    
+    subgraph "🚀 CI/CD Pipeline"
+        direction LR
+        GIT[📝 Git Repository<br/>Source Control]
+        BUILD[🔨 GitHub Actions<br/>Build & Test]
+        SECURITY[🔒 Security Scan<br/>Trivy Container Scan]
+        DEPLOY[🚀 Deploy<br/>Pulumi IaC]
+    end
+    
+    subgraph "👥 Development"
+        DEV[💻 Developer<br/>Local Environment]
+        LOCAL_STACK[🏠 Local Stack<br/>Docker Compose]
+    end
+    
+    %% Flow connections
+    LB --> WEB1
+    LB --> WEB2
+    WEB1 --> ANALYTICS_CONTAINER
+    WEB1 --> ML_CONTAINER
+    WEB2 --> ANALYTICS_CONTAINER
+    WEB2 --> ML_CONTAINER
+    WEB1 --> PRIMARY_DB
+    WEB2 --> PRIMARY_DB
+    ANALYTICS_CONTAINER --> REPLICA_DB
+    ML_CONTAINER --> REPLICA_DB
+    PRIMARY_DB --> REPLICA_DB
+    
+    %% Infrastructure connections
+    WEB1 --> STORAGE
+    WEB2 --> STORAGE
+    PRIMARY_DB --> BACKUP
+    WEB1 --> MONITOR
+    WEB2 --> MONITOR
+    
+    %% CI/CD Flow
+    DEV --> GIT
+    GIT --> BUILD
+    BUILD --> SECURITY
+    SECURITY --> DEPLOY
+    DEPLOY --> WEB1
+    DEPLOY --> WEB2
+    
+    %% Development
+    DEV --> LOCAL_STACK
+    
+    %% Styling
+    classDef loadbalancer fill:#ffcdd2,stroke:#c62828,stroke-width:3px
+    classDef container fill:#e1f5fe,stroke:#01579b,stroke-width:2px
+    classDef database fill:#e8f5e8,stroke:#1b5e20,stroke-width:2px
+    classDef cloud fill:#f3e5f5,stroke:#7b1fa2,stroke-width:2px
+    classDef cicd fill:#fff3e0,stroke:#e65100,stroke-width:2px
+    classDef dev fill:#f1f8e9,stroke:#558b2f,stroke-width:2px
+    
+    class LB loadbalancer
+    class WEB1,WEB2,ANALYTICS_CONTAINER,ML_CONTAINER container
+    class PRIMARY_DB,REPLICA_DB database
+    class STORAGE,BACKUP,MONITOR cloud
+    class GIT,BUILD,SECURITY,DEPLOY cicd
+    class DEV,LOCAL_STACK dev
+```
+
 ## Demo Login
 
-- **Email**: john.doe@email.com
+- **Email**: <john.doe@email.com>
 - **Password**: Password123!
 
 ## Tech Stack
@@ -39,9 +461,10 @@ npm run dev
 ```
 
 This starts:
-- Landing Page: http://localhost:3000 (Marketing site with login redirect)
-- Portal Frontend: http://localhost:5173 (Main healthcare application)
-- Backend API: http://localhost:5000
+
+- Landing Page: <http://localhost:3000> (Marketing site with login redirect)
+- Portal Frontend: <http://localhost:5173> (Main healthcare application)
+- Backend API: <http://localhost:5000>
 - Database: MySQL on port 3306
 
 ## Docker Deployment
@@ -65,6 +488,7 @@ docker run -d -p 80:80 \
 ```
 
 Container includes:
+
 - Landing page served at `/`
 - Portal application served at `/portal`
 - API endpoints at `/api/`
@@ -79,7 +503,7 @@ Container includes:
 
 ## Project Structure
 
-```
+```text
 monas_health_demo/
 ├── landingPage/                  # Marketing landing page (port 3000)
 ├── frontend/                     # Main portal app (port 5173)
@@ -129,4 +553,5 @@ MySQL database includes:
 ---
 
 Mona's Health Company Portal - Professional healthcare management system.
-# Dual Repository Setup
+
+## Dual Repository Setup
