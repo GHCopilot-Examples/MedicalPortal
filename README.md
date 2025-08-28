@@ -1,4 +1,4 @@
-# BlueKC Healthcare Portal
+# Mona's Health Company Portal
 
 Healthcare insurance management portal with **C#, Python, React, and MySQL**.
 
@@ -32,7 +32,7 @@ Healthcare insurance management portal with **C#, Python, React, and MySQL**.
 ```bash
 # Clone repository
 git clone https://github.com/GHCopilot-Examples/AzureDevOps.git
-cd bluekc_demo
+cd monas-health-demo
 
 # Start both landing page and portal
 npm run dev
@@ -50,18 +50,18 @@ For production deployment, use the unified Docker container:
 
 ```bash
 # Build the container
-docker build -t bluekc-healthcare-portal .
+docker build -t monas-health-portal .
 
 # Run with external MySQL database
 docker run -d -p 80:80 \
-  -e ConnectionStrings__DefaultConnection="server=your-db-host;database=bluekc_demo;user=username;password=password" \
-  bluekc-healthcare-portal
+  -e ConnectionStrings__DefaultConnection="server=your-db-host;database=monas_health_demo;user=username;password=password" \
+  monas-health-portal
 
 # Run with development database
 docker run -d -p 80:80 \
   --link mysql-container:database \
-  -e ConnectionStrings__DefaultConnection="server=database;database=bluekc_demo;user=root;password=your-password" \
-  bluekc-healthcare-portal
+  -e ConnectionStrings__DefaultConnection="server=database;database=monas_health_demo;user=root;password=your-password" \
+  monas-health-portal
 ```
 
 Container includes:
@@ -80,10 +80,10 @@ Container includes:
 ## Project Structure
 
 ```
-bluekc_demo/
+monas_health_demo/
 ├── landingPage/                  # Marketing landing page (port 3000)
 ├── frontend/                     # Main portal app (port 5173)
-├── backend/BlueKC.API/           # C# .NET Web API (port 5000)
+├── backend/MonasHealthCompany.API/           # C# .NET Web API (port 5000)
 ├── python-services/              # Analytics & ML services
 ├── database/init-scripts/        # MySQL schema & seed data
 ├── .github/workflows/            # CI/CD and security workflows
@@ -124,8 +124,8 @@ MySQL database includes:
 - Appointments
 - Insurance plans
 
-**Connection**: localhost:3306 (bluekc_demo database)
+**Connection**: localhost:3306 (monas_health_demo database)
 
 ---
 
-BlueKC Healthcare Portal - Professional healthcare management system.
+Mona's Health Company Portal - Professional healthcare management system.

@@ -16,8 +16,28 @@ import {
   Star,
   Shield
 } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 
 const Dashboard = () => {
+  const navigate = useNavigate();
+
+  const handleSubmitNewClaim = () => {
+    navigate('/claims?action=new-claim');
+  };
+
+  const handleFindProviders = () => {
+    navigate('/providers');
+  };
+
+  const handleHealthTools = () => {
+    // Navigate to a health tools section or show modal
+    alert('Health Tools feature coming soon!');
+  };
+
+  const handleViewAllClaims = () => {
+    navigate('/claims');
+  };
+
   return (
     <div className="min-h-screen bg-gray-900">
       <div className="max-w-7xl mx-auto px-6 lg:px-8 py-8">
@@ -30,8 +50,8 @@ const Dashboard = () => {
                   <Shield className="w-6 h-6 text-white" />
                 </div>
                 <div>
-                  <h1 className="text-2xl font-bold text-white">Welcome to Blue KC</h1>
-                  <p className="text-gray-400 mt-1">Health Insurance Kansas City Portal</p>
+                  <h1 className="text-2xl font-bold text-white">Welcome to Mona's Health Company</h1>
+                  <p className="text-gray-400 mt-1">Comprehensive Healthcare Solutions Portal</p>
                 </div>
               </div>
               <div className="flex items-center space-x-4">
@@ -130,7 +150,10 @@ const Dashboard = () => {
         <div className="mb-8">
           <h2 className="text-xl font-semibold text-white mb-4">Quick Actions</h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="bg-gray-800 border border-gray-700 rounded-lg p-6 cursor-pointer hover:bg-gray-750 transition-colors duration-200">
+            <div 
+              className="bg-gray-800 border border-gray-700 rounded-lg p-6 cursor-pointer hover:bg-gray-750 hover:border-blue-500 transition-colors duration-200"
+              onClick={handleSubmitNewClaim}
+            >
               <div className="flex items-center justify-between">
                 <div className="flex items-center">
                   <div className="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center mr-4">
@@ -145,7 +168,10 @@ const Dashboard = () => {
               </div>
             </div>
 
-            <div className="bg-gray-800 border border-gray-700 rounded-lg p-6 cursor-pointer hover:bg-gray-750 transition-colors duration-200">
+            <div 
+              className="bg-gray-800 border border-gray-700 rounded-lg p-6 cursor-pointer hover:bg-gray-750 hover:border-purple-500 transition-colors duration-200"
+              onClick={handleFindProviders}
+            >
               <div className="flex items-center justify-between">
                 <div className="flex items-center">
                   <div className="w-10 h-10 bg-purple-600 rounded-lg flex items-center justify-center mr-4">
@@ -160,7 +186,10 @@ const Dashboard = () => {
               </div>
             </div>
 
-            <div className="bg-gray-800 border border-gray-700 rounded-lg p-6 cursor-pointer hover:bg-gray-750 transition-colors duration-200">
+            <div 
+              className="bg-gray-800 border border-gray-700 rounded-lg p-6 cursor-pointer hover:bg-gray-750 hover:border-emerald-500 transition-colors duration-200"
+              onClick={handleHealthTools}
+            >
               <div className="flex items-center justify-between">
                 <div className="flex items-center">
                   <div className="w-10 h-10 bg-emerald-600 rounded-lg flex items-center justify-center mr-4">
@@ -183,7 +212,12 @@ const Dashboard = () => {
           <div className="bg-gray-800 border border-gray-700 rounded-lg p-6">
             <div className="flex items-center justify-between mb-6">
               <h3 className="text-lg font-semibold text-white">Recent Claims</h3>
-              <button className="text-blue-400 hover:text-blue-300 text-sm font-medium">View All</button>
+              <button 
+                className="text-blue-400 hover:text-blue-300 text-sm font-medium transition-colors duration-200"
+                onClick={handleViewAllClaims}
+              >
+                View All
+              </button>
             </div>
             <div className="space-y-4">
               <div className="flex items-center justify-between p-4 bg-gray-700 rounded-lg">

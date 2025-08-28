@@ -1,0 +1,34 @@
+{
+  "name": "monas-health-frontend-tests",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "test": "vitest run --coverage",
+    "test:ui": "vitest --ui",
+    "test:coverage": "vitest --coverage.threshold.lines=90 --coverage.threshold.functions=90 --coverage.threshold.branches=90 --coverage.threshold.statements=90",
+    "test:watch": "vitest --watch"
+  },
+  "devDependencies": {
+    "@testing-library/jest-dom": "^6.1.4",
+    "@testing-library/react": "^13.4.0",
+    "@testing-library/user-event": "^14.5.1",
+    "@types/node": "^20.8.7",
+    "@types/react": "^18.2.0",
+    "@types/react-dom": "^18.2.0",
+    "@vitejs/plugin-react": "^4.0.0",
+    "@vitest/coverage-v8": "^2.0.5",
+    "@vitest/ui": "^2.0.5",
+    "jsdom": "^22.1.0",
+    "msw": "^2.0.8",
+    "typescript": "^5.0.0",
+    "vite": "^5.0.0",
+    "vitest": "^2.0.5",
+    "vitest-mock-extended": "^1.3.1"
+  },
+  "dependencies": {
+    "axios": "^1.5.0",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "react-router-dom": "^6.30.1"
+  }
+}

@@ -1,11 +1,11 @@
 #!/bin/bash
 
-# BlueKC Demo Startup Script
-# This script starts all services required for the BlueKC demo application
+# Mona's Health Company Demo Startup Script
+# This script starts all services required for the Mona's Health Company demo application
 
 set -e
 
-echo "🏥 Starting BlueKC Healthcare Demo Portal..."
+echo "🏥 Starting Mona's Health Company Demo Portal..."
 echo "======================================"
 
 # Colors for output
@@ -68,14 +68,14 @@ fi
 
 # Start MySQL database
 echo -e "${BLUE}🗄️  Starting MySQL database...${NC}"
-cd /Users/jackgkafaty/Desktop/bluekc_demo
+cd /Users/jackgkafaty/Desktop/monas-health-demo
 docker-compose up -d mysql
 echo -e "${GREEN}✅ MySQL database started${NC}"
 
 # Wait for MySQL to be ready
 echo -e "${BLUE}⏳ Waiting for MySQL to be ready...${NC}"
 for i in {1..30}; do
-    if docker exec bluekc_demo-mysql-1 mysqladmin ping -h"localhost" --silent 2>/dev/null; then
+    if docker exec monas_health_demo-mysql-1 mysqladmin ping -h"localhost" --silent 2>/dev/null; then
         echo -e "${GREEN}✅ MySQL is ready${NC}"
         break
     fi
@@ -99,7 +99,7 @@ fi
 
 # Restore backend dependencies if needed
 echo -e "${BLUE}📦 Restoring backend dependencies...${NC}"
-cd backend/BlueKC.API
+cd backend/MonasHealthCompany.API
 dotnet restore
 echo -e "${GREEN}✅ Backend dependencies restored${NC}"
 cd ../..
@@ -121,7 +121,7 @@ cd ../..
 
 # Start .NET backend
 echo -e "${BLUE}🔧 Starting .NET backend API...${NC}"
-cd backend/BlueKC.API
+cd backend/MonasHealthCompany.API
 dotnet run &
 BACKEND_PID=$!
 cd ../..
@@ -164,7 +164,7 @@ cleanup() {
     docker-compose down
     echo -e "${GREEN}✅ MySQL database stopped${NC}"
     
-    echo -e "${GREEN}🏥 BlueKC Demo Portal shutdown complete${NC}"
+    echo -e "${GREEN}🏥 Mona's Health Company Demo Portal shutdown complete${NC}"
 }
 
 # Set up signal handlers
@@ -172,7 +172,7 @@ trap cleanup EXIT INT TERM
 
 # Display startup information
 echo ""
-echo -e "${GREEN}🚀 BlueKC Healthcare Demo Portal is starting up!${NC}"
+echo -e "${GREEN}🚀 Mona's Health Company Demo Portal is starting up!${NC}"
 echo "======================================"
 echo -e "${BLUE}📊 Services Status:${NC}"
 echo -e "   • MySQL Database:    ${GREEN}✅ Running (port 3306)${NC}"
@@ -188,9 +188,9 @@ echo -e "   • API Documentation: ${YELLOW}http://localhost:5000/swagger${NC}"
 echo -e "   • phpMyAdmin:        ${YELLOW}http://localhost:8080${NC}"
 echo ""
 echo -e "${BLUE}👥 Demo Accounts:${NC}"
-echo -e "   • Patient:           ${YELLOW}patient@bluekc.com / password123${NC}"
-echo -e "   • Provider:          ${YELLOW}provider@bluekc.com / password123${NC}"
-echo -e "   • Admin:             ${YELLOW}admin@bluekc.com / password123${NC}"
+echo -e "   • Patient:           ${YELLOW}patient@monashealth.com / password123${NC}"
+echo -e "   • Provider:          ${YELLOW}provider@monashealth.com / password123${NC}"
+echo -e "   • Admin:             ${YELLOW}admin@monashealth.com / password123${NC}"
 echo ""
 echo -e "${GREEN}✨ All services are now running!${NC}"
 echo -e "${BLUE}📱 Open your browser to http://localhost:3000 to access the portal${NC}"

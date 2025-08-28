@@ -1,0 +1,422 @@
+name: Comprehensive Test Suite with 90% Coverage Enforcement
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+env:
+  MYSQL_ROOT_PASSWORD: MonasHealth_Root_2024!
+  MYSQL_DATABASE: monas_health_demo
+  MYSQL_USER: monas_health_user
+  MYSQL_PASSWORD: MonasHealth_User_2024!
+  JWT_SECRET_KEY: MonasHealth-Super-Secret-JWT-Key-2024-Demo-Application-For-Testing
+  NODE_VERSION: '18'
+  DOTNET_VERSION: '9.0.x'
+  PYTHON_VERSION: '3.11'
+
+jobs:
+  # Backend Tests (.NET)
+  backend-tests:
+    runs-on: ubuntu-latest
+    
+    services:
+      mysql:
+        image: mysql:8.0.43
+        env:
+          MYSQL_ROOT_PASSWORD: ${{ env.MYSQL_ROOT_PASSWORD }}
+          MYSQL_DATABASE: ${{ env.MYSQL_DATABASE }}
+          MYSQL_USER: ${{ env.MYSQL_USER }}
+          MYSQL_PASSWORD: ${{ env.MYSQL_PASSWORD }}
+        ports:
+          - 3306:3306
+        options: --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=3
+
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: ${{ env.DOTNET_VERSION }}
+    
+    - name: Wait for MySQL
+      run: |
+        until mysqladmin ping -h 127.0.0.1 -P 3306 -u root -p${{ env.MYSQL_ROOT_PASSWORD }} --silent; do
+          echo 'Waiting for MySQL...'
+          sleep 2
+        done
+    
+    - name: Restore backend dependencies
+      run: |
+        cd backend/MonasHealthCompany.API
+        dotnet restore
+    
+    - name: Restore test dependencies
+      run: |
+        cd tests/backend
+        dotnet restore
+    
+    - name: Build backend
+      run: |
+        cd backend/MonasHealthCompany.API
+        dotnet build --no-restore -c Release
+    
+    - name: Run backend tests with coverage
+      run: |
+        cd tests/backend
+        dotnet test --no-build --verbosity normal \
+          --collect:"XPlat Code Coverage" \
+          --settings coverlet.runsettings \
+          --results-directory ./TestResults \
+          -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Threshold=90
+    
+    - name: Check backend coverage threshold
+      run: |
+        cd tests/backend
+        # Install reportgenerator tool
+        dotnet tool install -g dotnet-reportgenerator-globaltool
+        
+        # Generate coverage report
+        reportgenerator \
+          -reports:"TestResults/*/coverage.cobertura.xml" \
+          -targetdir:"TestResults/CoverageReport" \
+          -reporttypes:"HtmlInline_AzurePipelines;Cobertura;JsonSummary"
+        
+        # Check if coverage meets 90% threshold
+        COVERAGE=$(cat TestResults/CoverageReport/Summary.json | jq '.summary.linecoverage')
+        echo "Backend Code Coverage: $COVERAGE%"
+        
+        if (( $(echo "$COVERAGE < 90" | bc -l) )); then
+          echo "❌ Backend coverage $COVERAGE% is below required 90%"
+          exit 1
+        fi
+        
+        echo "✅ Backend coverage $COVERAGE% meets required threshold"
+    
+    - name: Upload backend coverage reports
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: backend-coverage-report
+        path: tests/backend/TestResults/CoverageReport/
+
+  # Frontend Tests (React/TypeScript)
+  frontend-tests:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ env.NODE_VERSION }}
+        cache: 'npm'
+        cache-dependency-path: tests/frontend/package-lock.json
+    
+    - name: Install frontend test dependencies
+      run: |
+        cd tests/frontend
+        npm ci
+    
+    - name: Run frontend tests with coverage
+      run: |
+        cd tests/frontend
+        npm run test:coverage
+        
+    - name: Check frontend coverage threshold
+      run: |
+        cd tests/frontend
+        
+        # Extract coverage percentage from coverage summary
+        if [ -f "coverage/coverage-summary.json" ]; then
+          LINES_COVERAGE=$(cat coverage/coverage-summary.json | jq '.total.lines.pct')
+          FUNCTIONS_COVERAGE=$(cat coverage/coverage-summary.json | jq '.total.functions.pct')
+          BRANCHES_COVERAGE=$(cat coverage/coverage-summary.json | jq '.total.branches.pct')
+          STATEMENTS_COVERAGE=$(cat coverage/coverage-summary.json | jq '.total.statements.pct')
+          
+          echo "Frontend Coverage - Lines: $LINES_COVERAGE%, Functions: $FUNCTIONS_COVERAGE%, Branches: $BRANCHES_COVERAGE%, Statements: $STATEMENTS_COVERAGE%"
+          
+          # Check if any coverage metric is below 90%
+          if (( $(echo "$LINES_COVERAGE < 90" | bc -l) )) || 
+             (( $(echo "$FUNCTIONS_COVERAGE < 90" | bc -l) )) || 
+             (( $(echo "$BRANCHES_COVERAGE < 90" | bc -l) )) || 
+             (( $(echo "$STATEMENTS_COVERAGE < 90" | bc -l) )); then
+            echo "❌ Frontend coverage is below required 90%"
+            exit 1
+          fi
+          
+          echo "✅ Frontend coverage meets required threshold"
+        else
+          echo "❌ Coverage report not found"
+          exit 1
+        fi
+    
+    - name: Upload frontend coverage reports
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: frontend-coverage-report
+        path: tests/frontend/coverage/
+
+  # Python Services Tests
+  python-tests:
+    runs-on: ubuntu-latest
+    
+    services:
+      mysql:
+        image: mysql:8.0.43
+        env:
+          MYSQL_ROOT_PASSWORD: ${{ env.MYSQL_ROOT_PASSWORD }}
+          MYSQL_DATABASE: ${{ env.MYSQL_DATABASE }}
+          MYSQL_USER: ${{ env.MYSQL_USER }}
+          MYSQL_PASSWORD: ${{ env.MYSQL_PASSWORD }}
+        ports:
+          - 3306:3306
+        options: --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=3
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Setup Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: ${{ env.PYTHON_VERSION }}
+    
+    - name: Install Python test dependencies
+      run: |
+        cd tests/python-services
+        pip install -r requirements.txt
+    
+    - name: Install Python service dependencies
+      run: |
+        cd python-services/analytics
+        pip install -r requirements.txt
+        cd ../ml-predictions
+        pip install -r requirements.txt
+    
+    - name: Wait for MySQL
+      run: |
+        until mysqladmin ping -h 127.0.0.1 -P 3306 -u root -p${{ env.MYSQL_ROOT_PASSWORD }} --silent; do
+          echo 'Waiting for MySQL...'
+          sleep 2
+        done
+    
+    - name: Run Python tests with coverage
+      run: |
+        cd tests/python-services
+        python -m pytest \
+          --cov=../../python-services \
+          --cov-report=html \
+          --cov-report=term-missing \
+          --cov-report=json \
+          --cov-fail-under=90 \
+          --verbose
+    
+    - name: Check Python coverage threshold
+      run: |
+        cd tests/python-services
+        
+        if [ -f "coverage.json" ]; then
+          COVERAGE=$(cat coverage.json | jq '.totals.percent_covered')
+          echo "Python Services Coverage: $COVERAGE%"
+          
+          if (( $(echo "$COVERAGE < 90" | bc -l) )); then
+            echo "❌ Python coverage $COVERAGE% is below required 90%"
+            exit 1
+          fi
+          
+          echo "✅ Python coverage $COVERAGE% meets required threshold"
+        else
+          echo "❌ Python coverage report not found"
+          exit 1
+        fi
+    
+    - name: Upload Python coverage reports
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: python-coverage-report
+        path: tests/python-services/htmlcov/
+
+  # Integration Tests
+  integration-tests:
+    needs: [backend-tests, frontend-tests, python-tests]
+    runs-on: ubuntu-latest
+    
+    services:
+      mysql:
+        image: mysql:8.0.43
+        env:
+          MYSQL_ROOT_PASSWORD: ${{ env.MYSQL_ROOT_PASSWORD }}
+          MYSQL_DATABASE: ${{ env.MYSQL_DATABASE }}
+          MYSQL_USER: ${{ env.MYSQL_USER }}
+          MYSQL_PASSWORD: ${{ env.MYSQL_PASSWORD }}
+        ports:
+          - 3306:3306
+        options: --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=3
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ env.NODE_VERSION }}
+        cache: 'npm'
+    
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: ${{ env.DOTNET_VERSION }}
+    
+    - name: Setup Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: ${{ env.PYTHON_VERSION }}
+    
+    - name: Install all dependencies
+      run: npm run install:all
+    
+    - name: Wait for MySQL
+      run: |
+        until mysqladmin ping -h 127.0.0.1 -P 3306 -u root -p${{ env.MYSQL_ROOT_PASSWORD }} --silent; do
+          echo 'Waiting for MySQL...'
+          sleep 2
+        done
+    
+    - name: Run database migrations
+      run: |
+        cd backend/MonasHealthCompany.API
+        dotnet ef database update
+    
+    - name: Build all services
+      run: |
+        npm run build:landing
+        npm run build:frontend
+        npm run build:backend
+    
+    - name: Start all services for integration testing
+      run: |
+        # Start backend API
+        cd backend/MonasHealthCompany.API
+        nohup dotnet run > /tmp/backend.log 2>&1 &
+        
+        # Start Python services
+        cd ../../python-services/analytics
+        nohup python app.py > /tmp/analytics.log 2>&1 &
+        
+        cd ../ml-predictions
+        nohup python app.py > /tmp/ml.log 2>&1 &
+        
+        # Wait for services to start
+        sleep 30
+    
+    - name: Run integration tests
+      run: |
+        # Simple health check tests
+        curl -f http://localhost:5000/health || exit 1
+        curl -f http://localhost:5001/health || exit 1
+        curl -f http://localhost:5002/health || exit 1
+        
+        echo "✅ All services are running and healthy"
+
+  # Generate Combined Coverage Report
+  coverage-report:
+    needs: [backend-tests, frontend-tests, python-tests]
+    runs-on: ubuntu-latest
+    if: always()
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Download all coverage reports
+      uses: actions/download-artifact@v4
+      with:
+        path: coverage-reports/
+    
+    - name: Setup Node.js for report generation
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ env.NODE_VERSION }}
+    
+    - name: Generate combined coverage report
+      run: |
+        echo "# 📊 Mona's Health Company Demo - Test Coverage Report" > coverage-summary.md
+        echo "Generated on: $(date)" >> coverage-summary.md
+        echo "" >> coverage-summary.md
+        
+        echo "## 🎯 Coverage Requirements: 90% minimum across all services" >> coverage-summary.md
+        echo "" >> coverage-summary.md
+        
+        # Backend coverage
+        if [ -d "coverage-reports/backend-coverage-report" ]; then
+          echo "### 🔧 Backend (.NET) Coverage:" >> coverage-summary.md
+          if [ -f "coverage-reports/backend-coverage-report/Summary.json" ]; then
+            BACKEND_COVERAGE=$(cat coverage-reports/backend-coverage-report/Summary.json | jq -r '.summary.linecoverage')
+            echo "- **Line Coverage**: $BACKEND_COVERAGE%" >> coverage-summary.md
+          fi
+        fi
+        
+        # Frontend coverage
+        if [ -f "coverage-reports/frontend-coverage-report/coverage-summary.json" ]; then
+          echo "### 🖥️ Frontend (React/TypeScript) Coverage:" >> coverage-summary.md
+          LINES=$(cat coverage-reports/frontend-coverage-report/coverage-summary.json | jq -r '.total.lines.pct')
+          FUNCTIONS=$(cat coverage-reports/frontend-coverage-report/coverage-summary.json | jq -r '.total.functions.pct')
+          BRANCHES=$(cat coverage-reports/frontend-coverage-report/coverage-summary.json | jq -r '.total.branches.pct')
+          STATEMENTS=$(cat coverage-reports/frontend-coverage-report/coverage-summary.json | jq -r '.total.statements.pct')
+          
+          echo "- **Lines**: $LINES%" >> coverage-summary.md
+          echo "- **Functions**: $FUNCTIONS%" >> coverage-summary.md
+          echo "- **Branches**: $BRANCHES%" >> coverage-summary.md
+          echo "- **Statements**: $STATEMENTS%" >> coverage-summary.md
+        fi
+        
+        # Python coverage
+        if [ -f "coverage-reports/python-coverage-report/coverage.json" ]; then
+          echo "### 🐍 Python Services Coverage:" >> coverage-summary.md
+          PYTHON_COVERAGE=$(cat coverage-reports/python-coverage-report/coverage.json | jq -r '.totals.percent_covered')
+          echo "- **Overall Coverage**: $PYTHON_COVERAGE%" >> coverage-summary.md
+        fi
+        
+        echo "" >> coverage-summary.md
+        echo "## 📋 Test Results Summary" >> coverage-summary.md
+        echo "- ✅ All tests must pass with 90%+ coverage" >> coverage-summary.md
+        echo "- 🔍 Coverage reports available in artifacts" >> coverage-summary.md
+        echo "- 🚀 Ready for deployment if all checks pass" >> coverage-summary.md
+        
+        cat coverage-summary.md
+    
+    - name: Upload combined coverage summary
+      uses: actions/upload-artifact@v4
+      with:
+        name: coverage-summary
+        path: coverage-summary.md
+
+  # Final Status Check
+  test-status:
+    needs: [backend-tests, frontend-tests, python-tests, integration-tests]
+    runs-on: ubuntu-latest
+    if: always()
+    
+    steps:
+    - name: Check overall test status
+      run: |
+        if [[ "${{ needs.backend-tests.result }}" == "success" && 
+              "${{ needs.frontend-tests.result }}" == "success" && 
+              "${{ needs.python-tests.result }}" == "success" && 
+              "${{ needs.integration-tests.result }}" == "success" ]]; then
+          echo "🎉 ALL TESTS PASSED with 90%+ coverage!"
+          echo "✅ Mona's Health Company Demo is ready for deployment"
+          exit 0
+        else
+          echo "❌ TESTS FAILED or coverage below 90%"
+          echo "Backend: ${{ needs.backend-tests.result }}"
+          echo "Frontend: ${{ needs.frontend-tests.result }}"
+          echo "Python: ${{ needs.python-tests.result }}"
+          echo "Integration: ${{ needs.integration-tests.result }}"
+          exit 1
+        fi

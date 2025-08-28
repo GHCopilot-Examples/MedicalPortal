@@ -20,9 +20,9 @@ CORS(app)
 DB_CONFIG = {
     'host': 'localhost',
     'port': 3306,
-    'database': 'bluekc_demo',
-    'user': 'bluekc_user',
-    'password': 'BlueKC_User_2024!'
+    'database': 'monas_health_demo',
+    'user': 'monas_health_user',
+    'password': 'MonasHealth_User_2024!'
 }
 
 def get_db_connection():

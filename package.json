@@ -1,22 +1,26 @@
 {
-  "name": "bluekc-demo-portal",
+  "name": "monas-health-demo-portal",
   "version": "1.0.0",
-  "description": "BlueKC Healthcare Insurance Demo Portal",
+  "description": "Mona's Health Company Insurance Demo Portal",
   "scripts": {
     "start": "concurrently \"npm run dev:landing\" \"npm run dev:portal\"",
     "dev": "concurrently \"npm run dev:landing\" \"npm run dev:portal\"",
     "dev:landing": "cd landingPage && npm run dev",
     "dev:portal": "node start.js",
     "dev:frontend": "cd frontend && npm run dev",
-    "dev:backend": "cd backend/BlueKC.API && dotnet run",
+    "dev:backend": "cd backend/MonasHealthCompany.API && dotnet run",
     "dev:python": "cd python-services && docker run -d --name analytics -p 8001:8000 python-analytics && docker run -d --name ml-predictions -p 8002:8000 python-ml",
-    "stop": "docker stop bluekc_mysql 2>/dev/null || true && docker rm bluekc_mysql 2>/dev/null || true",
-    "build": "npm run build:landing && npm run build:frontend && npm run build:backend",
+    "stop": "docker stop monas_health_mysql 2>/dev/null || true && docker rm monas_health_mysql 2>/dev/null || true",
+    "build": "npm run build:landing && npm run build:frontend && npm run build:backend && npm run test",
     "build:landing": "cd landingPage && npm run build",
     "build:frontend": "cd frontend && npm run build",
     "build:backend": "cd backend && dotnet build",
-    "install:all": "npm install && cd landingPage && npm install && cd ../frontend && npm install && cd ../python-services/analytics && pip install -r requirements.txt && cd ../ml-predictions && pip install -r requirements.txt",
-    "setup": "npm run install:all && docker run -d --name bluekc_mysql -p 3306:3306 -e MYSQL_ROOT_PASSWORD=BlueKC_Root_2024! -e MYSQL_DATABASE=bluekc_demo -e MYSQL_USER=bluekc_user -e MYSQL_PASSWORD=BlueKC_User_2024! -v bluekc_mysql_data:/var/lib/mysql mysql:8.0.43 && sleep 10 && npm run migrate",
+    "test": "npm run test:backend && npm run test:frontend && npm run test:python",
+    "test:backend": "cd tests/backend && dotnet test --collect:\"XPlat Code Coverage\" --settings coverlet.runsettings",
+    "test:frontend": "cd tests/frontend && npm install && npm run test:coverage",
+    "test:python": "cd tests/python-services && pip install -r requirements.txt && python -m pytest --cov=../../python-services --cov-report=html --cov-report=term-missing --cov-fail-under=90",
+    "install:all": "npm install && cd landingPage && npm install && cd ../frontend && npm install && cd ../tests/frontend && npm install && cd ../../python-services/analytics && pip install -r requirements.txt && cd ../ml-predictions && pip install -r requirements.txt && cd ../../tests/python-services && pip install -r requirements.txt",
+    "setup": "npm run install:all && docker run -d --name monas_health_mysql -p 3306:3306 -e MYSQL_ROOT_PASSWORD=MonasHealth_Root_2024! -e MYSQL_DATABASE=monas_health_demo -e MYSQL_USER=monas_health_user -e MYSQL_PASSWORD=MonasHealth_User_2024! -v monas_health_mysql_data:/var/lib/mysql mysql:8.0.43 && sleep 10 && npm run migrate",
     "migrate": "cd backend && dotnet ef database update",
     "seed": "cd backend && dotnet run --seed-data"
   },
@@ -27,7 +31,7 @@
     "node": ">=18.0.0",
     "npm": ">=8.0.0"
   },
-  "author": "BlueKC Demo",
+  "author": "Mona's Health Company",
   "license": "MIT",
   "dependencies": {
     "bcryptjs": "^3.0.2"

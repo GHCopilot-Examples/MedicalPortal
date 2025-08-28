@@ -10,11 +10,11 @@ const stats = [
 const highlights = [
   {
     title: 'Award-winning customer service',
-    description: 'Our Kansas City-based team earned top honors from Service Quality Management for delivering exceptional customer service in 2024.'
+    description: 'Our dedicated team earned top honors from Service Quality Management for delivering exceptional customer service in 2024.'
   },
   {
     title: 'Primary care that\'s close to home',
-    description: 'Spira Care offers advanced primary care at nine KC metro locations for eligible Blue KC members with flexible scheduling options.'
+    description: 'Advanced primary care at multiple metro locations for eligible members with flexible scheduling options.'
   },
   {
     title: 'Programs that meet your needs',
@@ -32,11 +32,11 @@ export default function About() {
             Proudly serving
           </h2>
           <p className="text-3xl font-bold text-gradient sm:text-4xl lg:text-5xl mt-2">
-            Kansas City
+            Regional Healthcare
           </p>
           <p className="mt-6 text-xl text-gray-300 max-w-3xl mx-auto">
-            With 32 surrounding counties in Missouri and Kansas, Blue Cross and Blue Shield 
-            of Kansas City has been your trusted healthcare partner for over 40 years.
+            With comprehensive regional coverage, Mona's Health Company 
+            has been your trusted healthcare partner for over 40 years.
           </p>
         </div>
 
@@ -78,14 +78,14 @@ export default function About() {
         <div className="mt-20 text-center border-t border-gray-700 pt-16">
           <div className="max-w-3xl mx-auto">
             <h3 className="text-2xl font-bold text-white mb-6">
-              Blue Cross and Blue Shield of Kansas City
+              Mona's Health Company
             </h3>
             <div className="text-gray-300 space-y-2">
-              <p>1400 Baltimore Avenue</p>
-              <p>Kansas City, MO 64105-1903</p>
+              <p>2500 Healthcare Plaza, Suite 300</p>
+              <p>Springfield, IL 62701</p>
               <p className="text-blue-400">
-                <a href="tel:(816) 395-3558" className="hover:text-blue-300 transition-colors">
-                  (816) 395-3558
+                <a href="tel:(555) 847-2100" className="hover:text-blue-300 transition-colors">
+                  (555) 847-2100
                 </a>
               </p>
             </div>

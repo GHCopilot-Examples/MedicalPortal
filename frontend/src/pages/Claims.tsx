@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { 
   FileText, 
   Plus, 
@@ -37,6 +38,7 @@ interface Provider {
 }
 
 export default function Claims() {
+  const [searchParams] = useSearchParams()
   const [claims, setClaims] = useState<Claim[]>([])
   const [providers, setProviders] = useState<Provider[]>([])
   const [loading, setLoading] = useState(true)
@@ -56,7 +58,12 @@ export default function Claims() {
   useEffect(() => {
     fetchClaims()
     fetchProviders()
-  }, [])
+    
+    // Check if we should open the new claim modal from dashboard
+    if (searchParams.get('action') === 'new-claim') {
+      setShowSubmitModal(true)
+    }
+  }, [searchParams])
 
   const fetchClaims = async () => {
     try {

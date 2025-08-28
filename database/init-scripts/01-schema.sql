@@ -1,7 +1,7 @@
--- BlueKC Demo Portal Database Schema
+-- Mona's Health Company Demo Portal Database Schema
 -- Initialize the database with healthcare-specific tables
 
-USE bluekc_demo;
+USE monas_health_demo;
 
 -- Users table for authentication
 CREATE TABLE IF NOT EXISTS users (

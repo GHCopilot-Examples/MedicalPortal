@@ -33,7 +33,7 @@ export default function Hero() {
             
             {/* Subheading */}
             <p className="mt-6 text-xl text-gray-300 max-w-3xl">
-              Proudly serving Kansas City with comprehensive healthcare coverage. 
+              Providing comprehensive healthcare coverage across the region. 
               Find the right plan for you and your family with our award-winning customer service.
             </p>
             
@@ -84,7 +84,7 @@ export default function Hero() {
                       Your Health, Protected
                     </h3>
                     <p className="text-gray-300 text-sm mb-6">
-                      Comprehensive coverage with network providers across Kansas City
+                      Comprehensive coverage with network providers across the region
                     </p>
                     
                     {/* Feature highlights */}

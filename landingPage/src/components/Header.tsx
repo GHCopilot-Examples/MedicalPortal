@@ -17,8 +17,8 @@ export default function Header() {
           <div className="flex items-center">
             <Shield className="h-8 w-8 text-blue-400" />
             <div className="ml-3">
-              <span className="text-xl font-bold text-white">BlueKC</span>
-              <div className="text-xs text-gray-400">Health Insurance Kansas City</div>
+              <span className="text-xl font-bold text-white">Mona's Health Company</span>
+              <div className="text-xs text-gray-400">Comprehensive Healthcare Solutions</div>
             </div>
           </div>
 

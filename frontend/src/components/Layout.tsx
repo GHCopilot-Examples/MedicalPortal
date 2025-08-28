@@ -71,8 +71,8 @@ export default function Layout({ user, onLogout, children }: LayoutProps) {
               <div className="flex items-center">
                 <Shield className="h-8 w-8 text-blue-400" />
                 <div className="ml-3">
-                  <span className="text-lg font-bold text-white">Blue KC</span>
-                  <div className="text-xs text-gray-400">Health Insurance Kansas City</div>
+                  <span className="text-lg font-bold text-white">Mona's Health Company</span>
+                  <div className="text-xs text-gray-400">Comprehensive Healthcare Solutions</div>
                 </div>
               </div>
               <button
@@ -118,8 +118,8 @@ export default function Layout({ user, onLogout, children }: LayoutProps) {
           <div className="flex items-center h-16 px-6 bg-gray-800 border-b border-gray-700">
             <Shield className="h-8 w-8 text-blue-400" />
             <div className="ml-3">
-              <span className="text-lg font-bold text-white">Blue KC</span>
-              <div className="text-xs text-gray-400">Health Insurance Kansas City</div>
+              <span className="text-lg font-bold text-white">Mona's Health Company</span>
+              <div className="text-xs text-gray-400">Comprehensive Healthcare Solutions</div>
             </div>
           </div>
 

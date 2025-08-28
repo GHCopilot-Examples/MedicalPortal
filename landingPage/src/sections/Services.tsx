@@ -30,7 +30,7 @@ const services = [
   },
   {
     name: 'Spira Care Centers',
-    description: 'Advanced primary care at nine KC metro locations for eligible members.',
+    description: 'Advanced primary care at multiple metro locations for eligible members.',
     icon: Stethoscope,
     features: ['Same-day appointments', 'Integrated services', 'Flexible scheduling', 'Comprehensive care']
   }
@@ -44,7 +44,7 @@ const additionalServices = [
   },
   {
     name: 'Find Care Network',
-    description: 'Extensive network of trusted healthcare providers across Kansas City.',
+    description: 'Extensive network of trusted healthcare providers across the region.',
     icon: MapPin
   },
   {
@@ -71,7 +71,7 @@ export default function Services() {
             twists, turns, and triumphs
           </p>
           <p className="mt-6 text-xl text-gray-300 max-w-3xl mx-auto">
-            With 32 surrounding counties in Missouri and Kansas, we're here to provide 
+            With a wide coverage area, we're here to provide 
             the healthcare coverage you need, wherever life takes you.
           </p>
         </div>

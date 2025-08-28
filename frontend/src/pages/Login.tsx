@@ -32,11 +32,11 @@ export default function Login({ onLogin, isLoading = false, error }: LoginProps)
             <div className="w-12 h-12 bg-blue-600 rounded-lg flex items-center justify-center">
               <Shield className="h-7 w-7 text-white" />
             </div>
-            <span className="ml-3 text-3xl font-bold text-white">Blue KC</span>
+            <span className="ml-3 text-3xl font-bold text-white">Mona's Health Company</span>
           </div>
         </div>
         <h2 className="mt-6 text-center text-2xl font-semibold text-white">
-          Health Insurance Kansas City
+          Comprehensive Healthcare Solutions
         </h2>
         <p className="mt-2 text-center text-sm text-gray-400">
           Sign in to your healthcare portal
