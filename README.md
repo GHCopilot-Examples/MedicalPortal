@@ -4,6 +4,8 @@ Healthcare insurance management portal with **C#, Python, React, and MySQL**.
 
 🔗 **Repository**: [https://github.com/GHCopilot-Examples/AzureDevOps](https://github.com/GHCopilot-Examples/AzureDevOps)
 
+> 📊 **New**: See [C# to C++ Migration Evaluation](./MIGRATION_EVALUATION_README.md) - Comprehensive analysis of converting the backend to C++ including cost estimates, risks, and recommendations.
+
 ## Features
 
 - 🏥 Claims management
