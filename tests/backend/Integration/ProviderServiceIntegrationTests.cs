@@ -7,10 +7,13 @@ namespace MonasHealthCompany.Tests.Integration;
 
 public class ProviderServiceIntegrationTests : DatabaseTestBase
 {
-    private readonly ProviderService _providerService;
+    private ProviderService _providerService = null!;
 
-    public ProviderServiceIntegrationTests()
+    public override async Task InitializeAsync()
     {
+        await base.InitializeAsync();
+        
+        // Context is now available
         _providerService = new ProviderService(Context);
     }
 

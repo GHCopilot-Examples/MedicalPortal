@@ -7,10 +7,13 @@ namespace MonasHealthCompany.Tests.Integration;
 
 public class ClaimServiceIntegrationTests : DatabaseTestBase
 {
-    private readonly ClaimService _claimService;
+    private ClaimService _claimService = null!;
 
-    public ClaimServiceIntegrationTests()
+    public override async Task InitializeAsync()
     {
+        await base.InitializeAsync();
+        
+        // Context is now available
         _claimService = new ClaimService(Context);
     }
 

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using MonasHealthCompany.API.Data;
 using MonasHealthCompany.API.Models;
 using Xunit;
@@ -8,6 +9,7 @@ namespace MonasHealthCompany.Tests.Integration;
 public class DatabaseTestBase : IAsyncLifetime
 {
     protected ApplicationDbContext Context { get; private set; } = null!;
+    protected IConfiguration Configuration { get; private set; } = null!;
     private bool _isCI;
 
     public DatabaseTestBase()
@@ -17,8 +19,19 @@ public class DatabaseTestBase : IAsyncLifetime
                 !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("GITHUB_ACTIONS"));
     }
 
-    public async Task InitializeAsync()
+    public virtual async Task InitializeAsync()
     {
+        // Create configuration for JWT and other services
+        Configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Jwt:Key"] = Environment.GetEnvironmentVariable("JWT_SECRET_KEY") ?? "MonasHealth-Super-Secret-JWT-Key-2024-Demo-Application-For-Testing",
+                ["Jwt:Issuer"] = "MonasHealthCompany.API",
+                ["Jwt:Audience"] = "MonasHealthCompany.Frontend",
+                ["Jwt:ExpireMinutes"] = "60"
+            })
+            .Build();
+        
         var options = CreateDbContextOptions();
         Context = new ApplicationDbContext(options);
 
@@ -94,11 +107,16 @@ public class DatabaseTestBase : IAsyncLifetime
             DateOfBirth = new DateTime(1990, 1, 1),
             Phone = "555-0100",
             Address = "123 Test St",
-            IsActive = true
+            IsActive = true,
+            CreatedAt = DateTime.UtcNow
+            // Don't set UpdatedAt - let MySQL handle it with ON UPDATE CURRENT_TIMESTAMP
         };
         
         Context.Users.Add(user);
         await Context.SaveChangesAsync();
+        
+        // Reload to get database-generated values
+        await Context.Entry(user).ReloadAsync();
         return user;
     }
 
@@ -121,11 +139,16 @@ public class DatabaseTestBase : IAsyncLifetime
             Email = $"{name.ToLower().Replace(" ", "")}@healthcare.com",
             NetworkStatus = NetworkStatus.InNetwork,
             AcceptingPatients = true,
-            Rating = 4.5m
+            Rating = 4.5m,
+            CreatedAt = DateTime.UtcNow
+            // Don't set UpdatedAt - let MySQL handle it with ON UPDATE CURRENT_TIMESTAMP
         };
         
         Context.HealthcareProviders.Add(provider);
         await Context.SaveChangesAsync();
+        
+        // Reload to get database-generated values
+        await Context.Entry(provider).ReloadAsync();
         return provider;
     }
 
@@ -140,11 +163,16 @@ public class DatabaseTestBase : IAsyncLifetime
             SubmittedDate = DateTime.UtcNow,
             ClaimType = ClaimType.Medical,
             BilledAmount = 500.00m,
-            Status = ClaimStatus.Pending
+            Status = ClaimStatus.Pending,
+            CreatedAt = DateTime.UtcNow
+            // Don't set UpdatedAt - let MySQL handle it with ON UPDATE CURRENT_TIMESTAMP
         };
         
         Context.Claims.Add(claim);
         await Context.SaveChangesAsync();
+        
+        // Reload to get database-generated values
+        await Context.Entry(claim).ReloadAsync();
         return claim;
     }
 }

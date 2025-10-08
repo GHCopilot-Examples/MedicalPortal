@@ -2,27 +2,19 @@ using Xunit;
 using FluentAssertions;
 using MonasHealthCompany.API.Services;
 using MonasHealthCompany.API.Models;
-using Microsoft.Extensions.Configuration;
 
 namespace MonasHealthCompany.Tests.Integration;
 
 public class AuthServiceIntegrationTests : DatabaseTestBase
 {
-    private readonly AuthService _authService;
+    private AuthService _authService = null!;
 
-    public AuthServiceIntegrationTests()
+    public override async Task InitializeAsync()
     {
-        var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["Jwt:Key"] = "MonasHealth-Super-Secret-JWT-Key-2024-Demo-Application-For-Testing",
-                ["Jwt:Issuer"] = "MonasHealthCompany.API",
-                ["Jwt:Audience"] = "MonasHealthCompany.Frontend",
-                ["Jwt:ExpireMinutes"] = "60"
-            })
-            .Build();
-
-        _authService = new AuthService(Context, configuration);
+        await base.InitializeAsync();
+        
+        // Context and Configuration are now available
+        _authService = new AuthService(Context, Configuration);
     }
 
     [Fact]
