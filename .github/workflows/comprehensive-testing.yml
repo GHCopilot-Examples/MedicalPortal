@@ -70,11 +70,12 @@ jobs:
         # Install reportgenerator tool
         dotnet tool install -g dotnet-reportgenerator-globaltool
         
-        # Generate coverage report
+        # Generate coverage report (disable source links to avoid 404 errors)
         reportgenerator \
           -reports:"tests/backend/TestResults/*/coverage.cobertura.xml" \
           -targetdir:"tests/backend/TestResults/CoverageReport" \
-          -reporttypes:"HtmlInline_AzurePipelines;Cobertura;JsonSummary"
+          -reporttypes:"HtmlInline_AzurePipelines;Cobertura;JsonSummary" \
+          -sourcedirs:"backend/MonasHealthCompany.API;tests/backend"
         
         # Check if coverage meets 90% threshold
         COVERAGE=$(cat tests/backend/TestResults/CoverageReport/Summary.json | jq '.summary.linecoverage')
@@ -232,7 +233,9 @@ jobs:
       if: always()
       with:
         name: python-coverage-report
-        path: tests/python-services/htmlcov/
+        path: |
+          tests/python-services/htmlcov/
+          tests/python-services/coverage.json
 
   # Integration Tests
   integration-tests:
