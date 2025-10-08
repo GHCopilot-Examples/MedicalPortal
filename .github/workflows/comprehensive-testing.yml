@@ -70,12 +70,12 @@ jobs:
         # Install reportgenerator tool
         dotnet tool install -g dotnet-reportgenerator-globaltool
         
-        # Generate coverage report (disable source links to avoid 404 errors)
+        # Generate coverage report without fetching remote sources
         reportgenerator \
           -reports:"tests/backend/TestResults/*/coverage.cobertura.xml" \
           -targetdir:"tests/backend/TestResults/CoverageReport" \
-          -reporttypes:"HtmlInline_AzurePipelines;Cobertura;JsonSummary" \
-          -sourcedirs:"backend/MonasHealthCompany.API;tests/backend"
+          -reporttypes:"JsonSummary" \
+          -verbosity:"Warning"
         
         # Check if coverage meets 90% threshold
         COVERAGE=$(cat tests/backend/TestResults/CoverageReport/Summary.json | jq '.summary.linecoverage')
