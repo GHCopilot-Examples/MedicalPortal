@@ -67,12 +67,19 @@ jobs:
         dotnet build ./demo.sln -c Release --no-restore
     
     - name: Run backend tests with coverage
+      env:
+        MYSQL_HOST: 127.0.0.1
+        MYSQL_PORT: 3306
+        MYSQL_DATABASE: ${{ env.MYSQL_DATABASE }}
+        MYSQL_USER: root
+        MYSQL_ROOT_PASSWORD: ${{ env.MYSQL_ROOT_PASSWORD }}
+        JWT_SECRET_KEY: ${{ env.JWT_SECRET_KEY }}
+        CI: true
       run: |
         dotnet test ./demo.sln -c Release --no-build --verbosity normal \
           --collect:"XPlat Code Coverage" \
           --settings tests/backend/coverlet.runsettings \
-          --results-directory ./tests/backend/TestResults \
-          -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Threshold=5
+          --results-directory ./tests/backend/TestResults
     
     - name: Check backend coverage threshold
       run: |
@@ -100,10 +107,11 @@ jobs:
         }
         EOF
         
-        # Note: Current backend tests are unit tests with mocks (testing controllers only)
-        # They don't exercise the full stack (Services + Database), so coverage is low
-        # Consider adding integration tests for higher coverage
-        REQUIRED_COVERAGE=5
+        # Backend tests include:
+        # - Unit tests (9): Test controllers with mocked services (~3-4% coverage)
+        # - Integration tests (26): Test full stack with real database (~60-80% expected coverage)
+        # Integration tests require MySQL to be properly configured
+        REQUIRED_COVERAGE=50
         
         if (( $(echo "$COVERAGE < $REQUIRED_COVERAGE" | bc -l) )); then
           echo "❌ Backend coverage $COVERAGE% is below required $REQUIRED_COVERAGE%"
