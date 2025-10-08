@@ -62,17 +62,36 @@ class TestAnalyticsService:
         mock_get_db_connection.return_value = mock_connection
         mock_connection.cursor.return_value = mock_cursor
         
-        # Mock cursor responses for different queries
+        # Mock cursor responses for different queries to match actual API structure
+        # 1st fetchone: total_claims
+        # 2nd fetchone: amounts (total_billed, total_covered, total_patient_responsibility)
         mock_cursor.fetchone.side_effect = [
             {'total_claims': 150},  # Total claims count
-            {'approved_amount': 25000.00},  # Total approved amount
-            {'pending_claims': 25},  # Pending claims count
+            {
+                'total_billed': 30000.00,
+                'total_covered': 25000.00,
+                'total_patient_responsibility': 5000.00
+            }  # Total amounts
         ]
         
-        mock_cursor.fetchall.return_value = [
-            {'claim_type': 'Medical', 'count': 100, 'total_amount': 20000.00},
-            {'claim_type': 'Prescription', 'count': 30, 'total_amount': 3000.00},
-            {'claim_type': 'Dental', 'count': 20, 'total_amount': 2000.00}
+        # Mock fetchall responses in order:
+        # 1st fetchall: claims_by_status
+        # 2nd fetchall: monthly_trend
+        # 3rd fetchall: top_specialties
+        mock_cursor.fetchall.side_effect = [
+            [
+                {'status': 'Approved', 'count': 100},
+                {'status': 'Pending', 'count': 30},
+                {'status': 'Denied', 'count': 20}
+            ],
+            [
+                {'month': '2024-01', 'claim_count': 50, 'total_amount': 10000.00},
+                {'month': '2024-02', 'claim_count': 60, 'total_amount': 12000.00}
+            ],
+            [
+                {'specialty': 'Family Medicine', 'claim_count': 80, 'avg_amount': 200.00},
+                {'specialty': 'Cardiology', 'claim_count': 40, 'avg_amount': 500.00}
+            ]
         ]
         
         response = client.get('/analytics/claims-summary')
@@ -80,11 +99,18 @@ class TestAnalyticsService:
         assert response.status_code == 200
         data = json.loads(response.data)
         
+        # Verify response structure matches actual API
         assert 'total_claims' in data
-        assert 'total_approved_amount' in data
-        assert 'pending_claims' in data
-        assert 'claims_by_type' in data
-        assert len(data['claims_by_type']) == 3
+        assert data['total_claims'] == 150
+        assert 'claims_by_status' in data
+        assert len(data['claims_by_status']) == 3
+        assert 'amounts' in data
+        assert data['amounts']['total_billed'] == 30000.00
+        assert 'monthly_trend' in data
+        assert len(data['monthly_trend']) == 2
+        assert 'top_specialties' in data
+        assert len(data['top_specialties']) == 2
+        assert 'generated_at' in data
 
     @patch('app.get_db_connection')
     def test_claims_summary_db_error(self, mock_get_db_connection, client):
@@ -264,6 +290,128 @@ class TestAnalyticsService:
         assert 'cost_by_age_group' in data
         assert len(data['cost_by_age_group']) == 3
         assert data['total_billed'] == 125000.00
+
+    @patch('app.get_db_connection')
+    def test_user_insights_success(self, mock_get_db_connection, client):
+        """Test successful user insights retrieval."""
+        mock_connection = Mock()
+        mock_cursor = Mock()
+        mock_get_db_connection.return_value = mock_connection
+        mock_connection.cursor.return_value = mock_cursor
+        
+        # Mock responses for user insights endpoint
+        # 1st fetchone: user summary
+        mock_cursor.fetchone.return_value = {
+            'total_claims': 15,
+            'total_billed': 3500.00,
+            'total_covered': 2800.00,
+            'total_out_of_pocket': 700.00,
+            'avg_claim_amount': 233.33
+        }
+        
+        # Mock fetchall responses:
+        # 1st: claims_by_type
+        # 2nd: user_timeline
+        # 3rd: top_providers
+        mock_cursor.fetchall.side_effect = [
+            [
+                {'claim_type': 'Medical', 'count': 10, 'total_amount': 2500.00},
+                {'claim_type': 'Prescription', 'count': 5, 'total_amount': 1000.00}
+            ],
+            [
+                {'month': '2024-01', 'claim_count': 5, 'total_amount': 1000.00},
+                {'month': '2024-02', 'claim_count': 10, 'total_amount': 2500.00}
+            ],
+            [
+                {'provider_name': 'Dr. Smith', 'specialty': 'Family Medicine', 'visit_count': 8, 'total_spent': 1600.00},
+                {'provider_name': 'Dr. Johnson', 'specialty': 'Cardiology', 'visit_count': 3, 'total_spent': 900.00}
+            ]
+        ]
+        
+        response = client.get('/analytics/user-insights/123')
+        
+        assert response.status_code == 200
+        data = json.loads(response.data)
+        
+        assert 'user_id' in data
+        assert data['user_id'] == 123
+        assert 'summary' in data
+        assert data['summary']['total_claims'] == 15
+        assert 'claims_by_type' in data
+        assert len(data['claims_by_type']) == 2
+        assert 'timeline' in data
+        assert len(data['timeline']) == 2
+        assert 'top_providers' in data
+        assert len(data['top_providers']) == 2
+
+    @patch('app.get_db_connection')
+    def test_user_insights_db_error(self, mock_get_db_connection, client):
+        """Test user insights with database error."""
+        mock_get_db_connection.return_value = None
+        
+        response = client.get('/analytics/user-insights/123')
+        
+        assert response.status_code == 500
+        data = json.loads(response.data)
+        assert 'error' in data
+
+    @patch('app.get_db_connection')
+    def test_cost_trends_success(self, mock_get_db_connection, client):
+        """Test successful cost trends retrieval."""
+        mock_connection = Mock()
+        mock_cursor = Mock()
+        mock_get_db_connection.return_value = mock_connection
+        mock_connection.cursor.return_value = mock_cursor
+        
+        # Mock fetchall responses for cost trends
+        # 1st fetchall: cost_trends (monthly costs)
+        # 2nd fetchall: cost_by_specialty
+        mock_cursor.fetchall.side_effect = [
+            [
+                {
+                    'month': '2024-01',
+                    'avg_cost': 250.00,
+                    'min_cost': 50.00,
+                    'max_cost': 1000.00,
+                    'claim_count': 100
+                },
+                {
+                    'month': '2024-02',
+                    'avg_cost': 275.00,
+                    'min_cost': 60.00,
+                    'max_cost': 1100.00,
+                    'claim_count': 120
+                }
+            ],
+            [
+                {'specialty': 'Cardiology', 'avg_cost': 500.00, 'claim_count': 50},
+                {'specialty': 'Family Medicine', 'avg_cost': 200.00, 'claim_count': 150}
+            ]
+        ]
+        
+        response = client.get('/analytics/cost-trends')
+        
+        assert response.status_code == 200
+        data = json.loads(response.data)
+        
+        assert 'cost_trends' in data
+        assert len(data['cost_trends']) == 2
+        assert data['cost_trends'][0]['month'] == '2024-01'
+        assert data['cost_trends'][0]['avg_cost'] == 250.00
+        assert 'cost_by_specialty' in data
+        assert len(data['cost_by_specialty']) == 2
+        assert 'predictions' in data
+
+    @patch('app.get_db_connection')
+    def test_cost_trends_db_error(self, mock_get_db_connection, client):
+        """Test cost trends with database error."""
+        mock_get_db_connection.return_value = None
+        
+        response = client.get('/analytics/cost-trends')
+        
+        assert response.status_code == 500
+        data = json.loads(response.data)
+        assert 'error' in data
 
     @patch('app.get_db_connection')
     def test_analytics_exception_handling(self, mock_get_db_connection, client):
