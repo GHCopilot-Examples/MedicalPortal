@@ -86,11 +86,12 @@ public class ClaimServiceIntegrationTests : DatabaseTestBase
     {
         // Arrange
         var user = await CreateTestUser("newclaim@example.com");
+        var provider = await CreateTestProvider("Claim Test Provider");
         var newClaim = new Claim
         {
             ClaimNumber = $"NEW{DateTime.UtcNow.Ticks}",
             UserId = user.Id,
-            ProviderId = 1,
+            ProviderId = provider.Id, // Use actual provider ID
             ServiceDate = DateTime.UtcNow.AddDays(-3),
             SubmittedDate = DateTime.UtcNow.AddDays(-1),
             BilledAmount = 250.00m,

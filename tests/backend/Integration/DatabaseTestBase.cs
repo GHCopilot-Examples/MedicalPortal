@@ -89,9 +89,9 @@ public class DatabaseTestBase : IAsyncLifetime
         }
     }
 
-    protected async Task<User> CreateTestUser(string email, UserRole role = UserRole.Member)
+    protected async Task<User> CreateTestUser(string email, UserRole role = UserRole.Member, string password = "Test123!")
     {
-        var passwordHash = BCrypt.Net.BCrypt.HashPassword("Test123!");
+        var passwordHash = BCrypt.Net.BCrypt.HashPassword(password);
         
         // Generate a shorter member ID (max 20 chars) using random number (6 digits)
         var randomSuffix = new Random().Next(100000, 999999);
@@ -107,16 +107,16 @@ public class DatabaseTestBase : IAsyncLifetime
             DateOfBirth = new DateTime(1990, 1, 1),
             Phone = "555-0100",
             Address = "123 Test St",
-            IsActive = true,
-            CreatedAt = DateTime.UtcNow
-            // Don't set UpdatedAt - let MySQL handle it with ON UPDATE CURRENT_TIMESTAMP
+            IsActive = true
+            // Don't set CreatedAt or UpdatedAt - let MySQL handle them with DEFAULT and ON UPDATE
         };
         
         Context.Users.Add(user);
         await Context.SaveChangesAsync();
         
-        // Reload to get database-generated values
-        await Context.Entry(user).ReloadAsync();
+        // Detach to avoid tracking conflicts
+        Context.Entry(user).State = EntityState.Detached;
+        
         return user;
     }
 
@@ -139,40 +139,41 @@ public class DatabaseTestBase : IAsyncLifetime
             Email = $"{name.ToLower().Replace(" ", "")}@healthcare.com",
             NetworkStatus = NetworkStatus.InNetwork,
             AcceptingPatients = true,
-            Rating = 4.5m,
-            CreatedAt = DateTime.UtcNow
-            // Don't set UpdatedAt - let MySQL handle it with ON UPDATE CURRENT_TIMESTAMP
+            Rating = 4.5m
+            // Don't set CreatedAt or UpdatedAt - let MySQL handle them
         };
         
         Context.HealthcareProviders.Add(provider);
         await Context.SaveChangesAsync();
         
-        // Reload to get database-generated values
-        await Context.Entry(provider).ReloadAsync();
+        // Detach to avoid tracking conflicts
+        Context.Entry(provider).State = EntityState.Detached;
+        
         return provider;
     }
 
-    protected async Task<Claim> CreateTestClaim(int userId)
+    protected async Task<Claim> CreateTestClaim(int userId, int? providerId = null)
     {
         var randomNumber = new Random().Next(10000, 99999);
         var claim = new Claim
         {
             ClaimNumber = $"TEST{randomNumber}",
             UserId = userId,
+            ProviderId = providerId, // Can be null
             ServiceDate = DateTime.UtcNow.AddDays(-7),
             SubmittedDate = DateTime.UtcNow,
             ClaimType = ClaimType.Medical,
             BilledAmount = 500.00m,
-            Status = ClaimStatus.Pending,
-            CreatedAt = DateTime.UtcNow
-            // Don't set UpdatedAt - let MySQL handle it with ON UPDATE CURRENT_TIMESTAMP
+            Status = ClaimStatus.Pending
+            // Don't set CreatedAt or UpdatedAt - let MySQL handle them
         };
         
         Context.Claims.Add(claim);
         await Context.SaveChangesAsync();
         
-        // Reload to get database-generated values
-        await Context.Entry(claim).ReloadAsync();
+        // Detach to avoid tracking conflicts
+        Context.Entry(claim).State = EntityState.Detached;
+        
         return claim;
     }
 }

@@ -21,8 +21,8 @@ public class AuthServiceIntegrationTests : DatabaseTestBase
     public async Task LoginAsync_ValidCredentials_ReturnsJwtToken()
     {
         // Arrange
-        var user = await CreateTestUser("login@example.com");
-        var password = "Password123!";
+        var password = "Test123!";
+        var user = await CreateTestUser("login@example.com", UserRole.Member, password);
 
         // Act
         var token = await _authService.LoginAsync(user.Email, password);

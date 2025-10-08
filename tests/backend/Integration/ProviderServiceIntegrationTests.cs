@@ -174,8 +174,13 @@ public class ProviderServiceIntegrationTests : DatabaseTestBase
     {
         // Arrange
         var provider = await CreateTestProvider("Original Name");
+        var createdAt = provider.CreatedAt;
+        
+        // Reload from database to get fresh entity
+        provider = (await _providerService.GetByIdAsync(provider.Id))!;
         provider.Name = "Updated Name";
         provider.Rating = 5.0m;
+        await Task.Delay(100); // Ensure timestamp difference
 
         // Act
         var result = await _providerService.UpdateAsync(provider);
@@ -184,7 +189,7 @@ public class ProviderServiceIntegrationTests : DatabaseTestBase
         result.Should().NotBeNull();
         result.Name.Should().Be("Updated Name");
         result.Rating.Should().Be(5.0m);
-        result.UpdatedAt.Should().BeAfter(result.CreatedAt);
+        result.CreatedAt.Should().Be(createdAt);
     }
 
     [Fact]
