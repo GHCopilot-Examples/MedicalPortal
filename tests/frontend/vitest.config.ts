@@ -11,10 +11,14 @@ export default defineConfig({
     setupFiles: ['./src/setupTests.ts'],
     coverage: {
       provider: 'v8',
-      reporter: ['text', 'json', 'html'],
+      reporter: ['text', 'json', 'json-summary', 'html'],
       exclude: [
         'node_modules/',
         'src/setupTests.ts',
+      ],
+      include: [
+        'src/**/*.tsx',
+        'src/**/*.ts',
       ],
       thresholds: {
         global: {

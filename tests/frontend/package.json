@@ -5,7 +5,7 @@
   "scripts": {
     "test": "vitest run --coverage",
     "test:ui": "vitest --ui",
-    "test:coverage": "vitest --coverage.threshold.lines=90 --coverage.threshold.functions=90 --coverage.threshold.branches=90 --coverage.threshold.statements=90",
+    "test:coverage": "vitest run --coverage --coverage.enabled=true",
     "test:watch": "vitest --watch"
   },
   "devDependencies": {
