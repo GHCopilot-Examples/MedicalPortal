@@ -67,19 +67,29 @@ jobs:
     
     - name: Check backend coverage threshold
       run: |
-        # Install reportgenerator tool
-        dotnet tool install -g dotnet-reportgenerator-globaltool
+        # Parse coverage directly from Cobertura XML to avoid reportgenerator fetching remote sources
+        COVERAGE_FILE=$(find tests/backend/TestResults -name "coverage.cobertura.xml" | head -n 1)
         
-        # Generate coverage report without fetching remote sources
-        reportgenerator \
-          -reports:"tests/backend/TestResults/*/coverage.cobertura.xml" \
-          -targetdir:"tests/backend/TestResults/CoverageReport" \
-          -reporttypes:"JsonSummary" \
-          -verbosity:"Warning"
+        if [ ! -f "$COVERAGE_FILE" ]; then
+          echo "❌ Coverage file not found"
+          exit 1
+        fi
         
-        # Check if coverage meets 90% threshold
-        COVERAGE=$(cat tests/backend/TestResults/CoverageReport/Summary.json | jq '.summary.linecoverage')
+        # Extract line-rate (coverage) from Cobertura XML
+        LINE_RATE=$(grep -oP 'line-rate="\K[0-9.]+' "$COVERAGE_FILE" | head -n 1)
+        COVERAGE=$(echo "$LINE_RATE * 100" | bc -l | xargs printf "%.2f")
+        
         echo "Backend Code Coverage: $COVERAGE%"
+        
+        # Create Summary.json for the coverage-report job
+        mkdir -p tests/backend/TestResults/CoverageReport
+        cat > tests/backend/TestResults/CoverageReport/Summary.json << EOF
+        {
+          "summary": {
+            "linecoverage": $COVERAGE
+          }
+        }
+        EOF
         
         if (( $(echo "$COVERAGE < 90" | bc -l) )); then
           echo "❌ Backend coverage $COVERAGE% is below required 90%"
