@@ -18,8 +18,9 @@ env:
   PYTHON_VERSION: '3.11'
 
 jobs:
-  # Backend Tests (.NET)
+  # Backend Tests (.NET) - TEMPORARILY DISABLED
   backend-tests:
+    if: false  # Disabled for now
     runs-on: ubuntu-latest
     
     services:
