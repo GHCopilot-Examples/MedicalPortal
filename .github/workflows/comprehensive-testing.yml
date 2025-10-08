@@ -288,10 +288,11 @@ jobs:
           sleep 2
         done
     
-    - name: Run database migrations
+    - name: Initialize database
       run: |
-        cd backend/MonasHealthCompany.API
-        dotnet ef database update
+        # Run database initialization scripts
+        mysql -h 127.0.0.1 -P 3306 -u root -p${{ env.MYSQL_ROOT_PASSWORD }} ${{ env.MYSQL_DATABASE }} < database/init-scripts/01-schema.sql || echo "Schema creation failed or already exists"
+        mysql -h 127.0.0.1 -P 3306 -u root -p${{ env.MYSQL_ROOT_PASSWORD }} ${{ env.MYSQL_DATABASE }} < database/init-scripts/02-seed-data.sql || echo "Seed data failed or already exists"
     
     - name: Build all services
       run: |

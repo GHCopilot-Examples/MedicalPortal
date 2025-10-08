@@ -26,3 +26,4 @@ htmlcov/
 *.db
 coverage.json
 TestResults/
+tests/frontend/coverage/
