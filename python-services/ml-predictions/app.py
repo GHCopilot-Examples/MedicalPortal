@@ -109,6 +109,94 @@ def risk_assessment():
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 
+@app.route('/ml/risk-assessment/<int:user_id>', methods=['GET'])
+def get_risk_assessment(user_id):
+    """Get risk assessment for a user (GET endpoint for frontend)"""
+    try:
+        connection = get_db_connection()
+        if not connection:
+            return jsonify({'error': 'Database connection failed'}), 500
+        
+        cursor = connection.cursor(dictionary=True)
+        
+        # Get user's claim history
+        cursor.execute("""
+            SELECT 
+                COUNT(*) as total_claims,
+                SUM(billed_amount) as total_spent,
+                AVG(billed_amount) as avg_claim_amount,
+                MAX(service_date) as last_claim_date
+            FROM claims 
+            WHERE user_id = %s
+        """, (user_id,))
+        
+        claim_stats = cursor.fetchone()
+        
+        cursor.close()
+        connection.close()
+        
+        # Simple risk assessment algorithm
+        risk_score = 0
+        recommendations = []
+        
+        total_claims = claim_stats['total_claims'] if claim_stats['total_claims'] else 0
+        avg_amount = float(claim_stats['avg_claim_amount']) if claim_stats['avg_claim_amount'] else 0.0
+        total_spent = float(claim_stats['total_spent']) if claim_stats['total_spent'] else 0.0
+        
+        if total_claims > 10:
+            risk_score += 30
+            recommendations.append('Consider preventive care consultation due to high claim frequency')
+        
+        if avg_amount > 500:
+            risk_score += 25
+            recommendations.append('Monitor for cost-effective treatment alternatives')
+        
+        if total_spent > 5000:
+            risk_score += 20
+            recommendations.append('Review healthcare spending patterns with care coordinator')
+        
+        # Determine risk level and confidence
+        if risk_score >= 50:
+            risk_level = 'High'
+            confidence = 85.5
+        elif risk_score >= 30:
+            risk_level = 'Medium'
+            confidence = 78.2
+        else:
+            risk_level = 'Low'
+            confidence = 92.1
+            recommendations.append('Continue current preventive care routine')
+        
+        # Convert risk_score to 0-1 scale for frontend
+        normalized_risk_score = min(risk_score / 100.0, 1.0)
+        
+        # Calculate risk factors for frontend display
+        high_cost_claims = max(0, total_claims - 5) if avg_amount > 300 else 0
+        
+        return jsonify({
+            'user_id': user_id,
+            'risk_score': normalized_risk_score,
+            'risk_level': risk_level,
+            'confidence': confidence,
+            'recommendations': recommendations,
+            'risk_factors': {
+                'total_claims': total_claims,
+                'high_cost_claims': high_cost_claims,
+                'recent_activity': 'moderate' if total_claims > 0 else 'low',
+                'age_factor': 35,  # Default age factor for demo
+                'specialty_risk': 'general' if avg_amount < 500 else 'specialized'
+            },
+            'claim_stats': {
+                'total_claims': total_claims,
+                'total_spent': total_spent,
+                'avg_claim_amount': avg_amount
+            },
+            'generated_at': datetime.now().isoformat()
+        })
+        
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
 @app.route('/predictions/cost-forecast', methods=['POST'])
 def cost_forecast():
     """Forecast future healthcare costs"""
@@ -184,4 +272,4 @@ def cost_forecast():
         return jsonify({'error': str(e)}), 500
 
 if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=5002, debug=True)
+    app.run(host='0.0.0.0', port=8002, debug=True)

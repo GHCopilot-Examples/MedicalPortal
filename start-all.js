@@ -13,19 +13,28 @@ async function cleanupPortsAndProcesses() {
   
   return new Promise((resolve) => {
     const ports = [3000, 3100, 5000, 8001, 8002];
-    const cleanupPromises = ports.map(port => {
+    
+    // Kill processes using these ports
+    const portCleanupPromises = ports.map(port => {
       return new Promise((res) => {
-        exec(`lsof -ti:${port} | xargs kill -9 2>/dev/null || true`, () => res());
+        exec(`lsof -ti:${port} | xargs kill -9 2>/dev/null || true`, () => {
+          console.log(`   Cleaned port ${port}`);
+          res();
+        });
       });
     });
 
-    Promise.all(cleanupPromises).then(() => {
-      exec('pkill -f "dotnet run" 2>/dev/null || true', () => {
-        exec('pkill -f "python.*app.py" 2>/dev/null || true', () => {
-          console.log('✅ Port and process cleanup completed');
-          setTimeout(resolve, 1000);
-        });
-      });
+    // Kill any existing processes
+    const processCleanupPromises = [
+      new Promise((res) => exec('pkill -f "dotnet run" 2>/dev/null || true', () => res())),
+      new Promise((res) => exec('pkill -f "python.*app.py" 2>/dev/null || true', () => res())),
+      new Promise((res) => exec('pkill -f "vite" 2>/dev/null || true', () => res())),
+      new Promise((res) => exec('pkill -f "npm.*dev" 2>/dev/null || true', () => res()))
+    ];
+
+    Promise.all([...portCleanupPromises, ...processCleanupPromises]).then(() => {
+      console.log('✅ Port and process cleanup completed');
+      setTimeout(resolve, 2000); // Give more time for cleanup
     });
   });
 }
@@ -102,7 +111,8 @@ async function startServices() {
 
     // 2. Start Python Analytics Service
     console.log('\n📊 Starting Analytics Service (Python/Flask)...');
-    const analytics = spawn('python3', ['app.py'], { 
+    const pythonPath = path.join(__dirname, '.venv', 'bin', 'python');
+    const analytics = spawn(pythonPath, ['app.py'], { 
       cwd: path.join(__dirname, 'python-services', 'analytics'),
       stdio: 'pipe',
       env: { ...process.env, FLASK_ENV: 'development', FLASK_APP: 'app.py', FLASK_RUN_PORT: '8001' }
@@ -111,10 +121,18 @@ async function startServices() {
     processes.push(analytics);
 
     analytics.stdout.on('data', (data) => {
-      console.log(`[Analytics] ${data.toString().trim()}`);
+      const output = data.toString().trim();
+      if (output) console.log(`[Analytics] ${output}`);
     });
     analytics.stderr.on('data', (data) => {
-      console.log(`[Analytics] ${data.toString().trim()}`);
+      const output = data.toString().trim();
+      if (output) console.log(`[Analytics Error] ${output}`);
+    });
+    analytics.on('error', (error) => {
+      console.error(`[Analytics Error] Failed to start: ${error.message}`);
+    });
+    analytics.on('exit', (code) => {
+      if (code !== 0) console.error(`[Analytics] Exited with code ${code}`);
     });
 
     await new Promise(resolve => setTimeout(resolve, 3000));
@@ -122,7 +140,7 @@ async function startServices() {
 
     // 3. Start Python ML Service
     console.log('\n🤖 Starting ML Predictions Service (Python/Scikit-learn)...');
-    const mlPredictions = spawn('python3', ['app.py'], { 
+    const mlPredictions = spawn(pythonPath, ['app.py'], { 
       cwd: path.join(__dirname, 'python-services', 'ml-predictions'),
       stdio: 'pipe',
       env: { ...process.env, FLASK_ENV: 'development', FLASK_APP: 'app.py', FLASK_RUN_PORT: '8002' }
@@ -131,10 +149,18 @@ async function startServices() {
     processes.push(mlPredictions);
 
     mlPredictions.stdout.on('data', (data) => {
-      console.log(`[ML-Predictions] ${data.toString().trim()}`);
+      const output = data.toString().trim();
+      if (output) console.log(`[ML-Predictions] ${output}`);
     });
     mlPredictions.stderr.on('data', (data) => {
-      console.log(`[ML-Predictions] ${data.toString().trim()}`);
+      const output = data.toString().trim();
+      if (output) console.log(`[ML-Predictions Error] ${output}`);
+    });
+    mlPredictions.on('error', (error) => {
+      console.error(`[ML-Predictions Error] Failed to start: ${error.message}`);
+    });
+    mlPredictions.on('exit', (code) => {
+      if (code !== 0) console.error(`[ML-Predictions] Exited with code ${code}`);
     });
 
     await new Promise(resolve => setTimeout(resolve, 3000));
