@@ -325,6 +325,16 @@ jobs:
     needs: [backend-tests, frontend-tests, python-tests]
     runs-on: ubuntu-latest
     if: always()
+    outputs:
+      backend-coverage: ${{ steps.parse-coverage.outputs.backend }}
+      frontend-lines: ${{ steps.parse-coverage.outputs.frontend-lines }}
+      frontend-functions: ${{ steps.parse-coverage.outputs.frontend-functions }}
+      frontend-branches: ${{ steps.parse-coverage.outputs.frontend-branches }}
+      frontend-statements: ${{ steps.parse-coverage.outputs.frontend-statements }}
+      python-coverage: ${{ steps.parse-coverage.outputs.python }}
+      backend-status: ${{ steps.parse-coverage.outputs.backend-status }}
+      frontend-status: ${{ steps.parse-coverage.outputs.frontend-status }}
+      python-status: ${{ steps.parse-coverage.outputs.python-status }}
     
     steps:
     - uses: actions/checkout@v4
@@ -339,53 +349,111 @@ jobs:
       with:
         node-version: ${{ env.NODE_VERSION }}
     
-    - name: Generate combined coverage report
+    - name: Parse coverage data
+      id: parse-coverage
       run: |
-        echo "# 📊 Mona's Health Company Demo - Test Coverage Report" > coverage-summary.md
-        echo "Generated on: $(date)" >> coverage-summary.md
-        echo "" >> coverage-summary.md
-        
-        echo "## 🎯 Coverage Requirements" >> coverage-summary.md
-        echo "- Backend & Frontend: 90% minimum" >> coverage-summary.md
-        echo "- Python Services: 50% minimum" >> coverage-summary.md
-        echo "" >> coverage-summary.md
-        
         # Backend coverage
-        if [ -d "coverage-reports/backend-coverage-report" ]; then
-          echo "### 🔧 Backend (.NET) Coverage:" >> coverage-summary.md
-          if [ -f "coverage-reports/backend-coverage-report/Summary.json" ]; then
-            BACKEND_COVERAGE=$(cat coverage-reports/backend-coverage-report/Summary.json | jq -r '.summary.linecoverage')
-            echo "- **Line Coverage**: $BACKEND_COVERAGE%" >> coverage-summary.md
+        if [ -f "coverage-reports/backend-coverage-report/Summary.json" ]; then
+          BACKEND_COVERAGE=$(cat coverage-reports/backend-coverage-report/Summary.json | jq -r '.summary.linecoverage')
+          echo "backend=$BACKEND_COVERAGE" >> $GITHUB_OUTPUT
+          if (( $(echo "$BACKEND_COVERAGE >= 90" | bc -l) )); then
+            echo "backend-status=✅ Pass" >> $GITHUB_OUTPUT
+          else
+            echo "backend-status=❌ Fail" >> $GITHUB_OUTPUT
           fi
+        else
+          echo "backend=N/A" >> $GITHUB_OUTPUT
+          echo "backend-status=❌ No Report" >> $GITHUB_OUTPUT
         fi
         
         # Frontend coverage
         if [ -f "coverage-reports/frontend-coverage-report/coverage-summary.json" ]; then
-          echo "### 🖥️ Frontend (React/TypeScript) Coverage:" >> coverage-summary.md
           LINES=$(cat coverage-reports/frontend-coverage-report/coverage-summary.json | jq -r '.total.lines.pct')
           FUNCTIONS=$(cat coverage-reports/frontend-coverage-report/coverage-summary.json | jq -r '.total.functions.pct')
           BRANCHES=$(cat coverage-reports/frontend-coverage-report/coverage-summary.json | jq -r '.total.branches.pct')
           STATEMENTS=$(cat coverage-reports/frontend-coverage-report/coverage-summary.json | jq -r '.total.statements.pct')
           
-          echo "- **Lines**: $LINES%" >> coverage-summary.md
-          echo "- **Functions**: $FUNCTIONS%" >> coverage-summary.md
-          echo "- **Branches**: $BRANCHES%" >> coverage-summary.md
-          echo "- **Statements**: $STATEMENTS%" >> coverage-summary.md
+          echo "frontend-lines=$LINES" >> $GITHUB_OUTPUT
+          echo "frontend-functions=$FUNCTIONS" >> $GITHUB_OUTPUT
+          echo "frontend-branches=$BRANCHES" >> $GITHUB_OUTPUT
+          echo "frontend-statements=$STATEMENTS" >> $GITHUB_OUTPUT
+          
+          # Check if all metrics meet 90% threshold
+          if (( $(echo "$LINES >= 90" | bc -l) )) && \
+             (( $(echo "$FUNCTIONS >= 90" | bc -l) )) && \
+             (( $(echo "$BRANCHES >= 90" | bc -l) )) && \
+             (( $(echo "$STATEMENTS >= 90" | bc -l) )); then
+            echo "frontend-status=✅ Pass" >> $GITHUB_OUTPUT
+          else
+            echo "frontend-status=❌ Fail" >> $GITHUB_OUTPUT
+          fi
+        else
+          echo "frontend-lines=N/A" >> $GITHUB_OUTPUT
+          echo "frontend-functions=N/A" >> $GITHUB_OUTPUT
+          echo "frontend-branches=N/A" >> $GITHUB_OUTPUT
+          echo "frontend-statements=N/A" >> $GITHUB_OUTPUT
+          echo "frontend-status=❌ No Report" >> $GITHUB_OUTPUT
         fi
         
         # Python coverage
         if [ -f "coverage-reports/python-coverage-report/coverage.json" ]; then
-          echo "### 🐍 Python Services Coverage:" >> coverage-summary.md
           PYTHON_COVERAGE=$(cat coverage-reports/python-coverage-report/coverage.json | jq -r '.totals.percent_covered')
-          echo "- **Overall Coverage**: $PYTHON_COVERAGE%" >> coverage-summary.md
+          echo "python=$PYTHON_COVERAGE" >> $GITHUB_OUTPUT
+          if (( $(echo "$PYTHON_COVERAGE >= 50" | bc -l) )); then
+            echo "python-status=✅ Pass" >> $GITHUB_OUTPUT
+          else
+            echo "python-status=❌ Fail" >> $GITHUB_OUTPUT
+          fi
+        else
+          echo "python=N/A" >> $GITHUB_OUTPUT
+          echo "python-status=❌ No Report" >> $GITHUB_OUTPUT
+        fi
+    
+    - name: Generate combined coverage report
+      run: |
+        echo "# 📊 Test Coverage Report" > coverage-summary.md
+        echo "" >> coverage-summary.md
+        echo "## 📈 Coverage Summary" >> coverage-summary.md
+        echo "" >> coverage-summary.md
+        echo "| Test Suite | Coverage | Threshold | Status |" >> coverage-summary.md
+        echo "|------------|----------|-----------|--------|" >> coverage-summary.md
+        
+        # Backend
+        if [ -f "coverage-reports/backend-coverage-report/Summary.json" ]; then
+          BACKEND_COVERAGE=$(cat coverage-reports/backend-coverage-report/Summary.json | jq -r '.summary.linecoverage')
+          BACKEND_STATUS="${{ needs.backend-tests.result }}"
+          if [[ "$BACKEND_STATUS" == "success" ]]; then
+            echo "| 🔧 Backend (.NET) | **${BACKEND_COVERAGE}%** | 90% | ✅ Pass |" >> coverage-summary.md
+          else
+            echo "| 🔧 Backend (.NET) | **${BACKEND_COVERAGE}%** | 90% | ❌ Fail |" >> coverage-summary.md
+          fi
+        fi
+        
+        # Frontend
+        if [ -f "coverage-reports/frontend-coverage-report/coverage-summary.json" ]; then
+          LINES=$(cat coverage-reports/frontend-coverage-report/coverage-summary.json | jq -r '.total.lines.pct')
+          FRONTEND_STATUS="${{ needs.frontend-tests.result }}"
+          if [[ "$FRONTEND_STATUS" == "success" ]]; then
+            echo "| 🖥️ Frontend (React) | **${LINES}%** | 90% | ✅ Pass |" >> coverage-summary.md
+          else
+            echo "| 🖥️ Frontend (React) | **${LINES}%** | 90% | ❌ Fail |" >> coverage-summary.md
+          fi
+        fi
+        
+        # Python
+        if [ -f "coverage-reports/python-coverage-report/coverage.json" ]; then
+          PYTHON_COVERAGE=$(cat coverage-reports/python-coverage-report/coverage.json | jq -r '.totals.percent_covered')
+          PYTHON_STATUS="${{ needs.python-tests.result }}"
+          if [[ "$PYTHON_STATUS" == "success" ]]; then
+            echo "| 🐍 Python Services | **${PYTHON_COVERAGE}%** | 50% | ✅ Pass |" >> coverage-summary.md
+          else
+            echo "| � Python Services | **${PYTHON_COVERAGE}%** | 50% | ❌ Fail |" >> coverage-summary.md
+          fi
         fi
         
         echo "" >> coverage-summary.md
-        echo "## 📋 Test Results Summary" >> coverage-summary.md
-        echo "- ✅ Backend & Frontend: 90%+ coverage required" >> coverage-summary.md
-        echo "- ✅ Python Services: 50%+ coverage required" >> coverage-summary.md
-        echo "- 🔍 Coverage reports available in artifacts" >> coverage-summary.md
-        echo "- 🚀 Ready for deployment if all checks pass" >> coverage-summary.md
+        echo "---" >> coverage-summary.md
+        echo "*Coverage reports are available in workflow artifacts*" >> coverage-summary.md
         
         cat coverage-summary.md
     
@@ -402,6 +470,9 @@ jobs:
     needs: [backend-tests, frontend-tests, python-tests, integration-tests, coverage-report]
     runs-on: ubuntu-latest
     if: always()
+    permissions:
+      pull-requests: write
+      contents: read
     
     steps:
     - name: Download coverage summary
@@ -411,35 +482,189 @@ jobs:
         path: .
       continue-on-error: true
     
-    - name: Display coverage summary
+    - name: Generate test results summary
+      id: summary
       run: |
-        if [ -f coverage-summary.md ]; then
-          cat coverage-summary.md
+        # Determine status emojis
+        if [[ "${{ needs.backend-tests.result }}" == "success" ]]; then
+          BACKEND_EMOJI="✅"
+        else
+          BACKEND_EMOJI="❌"
         fi
-      continue-on-error: true
+        
+        if [[ "${{ needs.frontend-tests.result }}" == "success" ]]; then
+          FRONTEND_EMOJI="✅"
+        else
+          FRONTEND_EMOJI="❌"
+        fi
+        
+        if [[ "${{ needs.python-tests.result }}" == "success" ]]; then
+          PYTHON_EMOJI="✅"
+        else
+          PYTHON_EMOJI="❌"
+        fi
+        
+        if [[ "${{ needs.integration-tests.result }}" == "success" ]]; then
+          INTEGRATION_EMOJI="✅"
+        else
+          INTEGRATION_EMOJI="❌"
+        fi
+        
+        # Create summary for workflow output
+        cat > workflow-summary.md << 'EOF'
+        ## 🧪 Test Suite Results
+        
+        | Test Suite | Status | Coverage |
+        |------------|--------|----------|
+        | 🔧 Backend Tests | $BACKEND_EMOJI ${{ needs.backend-tests.result }} | ${{ needs.coverage-report.outputs.backend-coverage }}% |
+        | 🖥️ Frontend Tests | $FRONTEND_EMOJI ${{ needs.frontend-tests.result }} | ${{ needs.coverage-report.outputs.frontend-lines }}% |
+        | 🐍 Python Tests | $PYTHON_EMOJI ${{ needs.python-tests.result }} | ${{ needs.coverage-report.outputs.python-coverage }}% |
+        | 🔗 Integration Tests | $INTEGRATION_EMOJI ${{ needs.integration-tests.result }} | N/A |
+        
+        ### 📊 Detailed Coverage
+        
+        **Frontend Metrics:**
+        - Lines: ${{ needs.coverage-report.outputs.frontend-lines }}%
+        - Functions: ${{ needs.coverage-report.outputs.frontend-functions }}%
+        - Branches: ${{ needs.coverage-report.outputs.frontend-branches }}%
+        - Statements: ${{ needs.coverage-report.outputs.frontend-statements }}%
+        
+        **Thresholds:**
+        - Backend & Frontend: 90% minimum ⚠️
+        - Python Services: 50% minimum ⚠️
+        
+        ---
+        
+        **Workflow Run:** [View Details](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})
+        EOF
+        
+        # Replace emoji placeholders
+        sed -i "s/\$BACKEND_EMOJI/$BACKEND_EMOJI/g" workflow-summary.md
+        sed -i "s/\$FRONTEND_EMOJI/$FRONTEND_EMOJI/g" workflow-summary.md
+        sed -i "s/\$PYTHON_EMOJI/$PYTHON_EMOJI/g" workflow-summary.md
+        sed -i "s/\$INTEGRATION_EMOJI/$INTEGRATION_EMOJI/g" workflow-summary.md
+        
+        # Display in workflow logs
+        cat workflow-summary.md
+        
+        # Add to job summary
+        cat workflow-summary.md >> $GITHUB_STEP_SUMMARY
+    
+    - name: Comment PR with test results
+      if: github.event_name == 'pull_request'
+      uses: actions/github-script@v7
+      with:
+        github-token: ${{ secrets.GITHUB_TOKEN }}
+        script: |
+          const fs = require('fs');
+          
+          // Determine overall status
+          const allPassed = 
+            '${{ needs.backend-tests.result }}' === 'success' &&
+            '${{ needs.frontend-tests.result }}' === 'success' &&
+            '${{ needs.python-tests.result }}' === 'success' &&
+            '${{ needs.integration-tests.result }}' === 'success';
+          
+          const statusEmoji = allPassed ? '✅' : '❌';
+          const statusText = allPassed ? 'All Tests Passed' : 'Tests Failed';
+          
+          // Build comment body
+          let commentBody = `## ${statusEmoji} ${statusText}\n\n`;
+          
+          commentBody += `### 🧪 Test Suite Results\n\n`;
+          commentBody += `| Test Suite | Status | Coverage | Threshold |\n`;
+          commentBody += `|------------|--------|----------|----------|\n`;
+          
+          // Backend
+          const backendStatus = '${{ needs.backend-tests.result }}' === 'success' ? '✅ Pass' : '❌ Fail';
+          const backendCoverage = '${{ needs.coverage-report.outputs.backend-coverage }}';
+          commentBody += `| 🔧 Backend (.NET) | ${backendStatus} | **${backendCoverage}%** | 90% |\n`;
+          
+          // Frontend
+          const frontendStatus = '${{ needs.frontend-tests.result }}' === 'success' ? '✅ Pass' : '❌ Fail';
+          const frontendCoverage = '${{ needs.coverage-report.outputs.frontend-lines }}';
+          commentBody += `| 🖥️ Frontend (React) | ${frontendStatus} | **${frontendCoverage}%** | 90% |\n`;
+          
+          // Python
+          const pythonStatus = '${{ needs.python-tests.result }}' === 'success' ? '✅ Pass' : '❌ Fail';
+          const pythonCoverage = '${{ needs.coverage-report.outputs.python-coverage }}';
+          commentBody += `| 🐍 Python Services | ${pythonStatus} | **${pythonCoverage}%** | 50% |\n`;
+          
+          // Integration
+          const integrationStatus = '${{ needs.integration-tests.result }}' === 'success' ? '✅ Pass' : '❌ Fail';
+          commentBody += `| 🔗 Integration | ${integrationStatus} | N/A | N/A |\n\n`;
+          
+          // Detailed Frontend Metrics
+          commentBody += `### 📊 Frontend Detailed Metrics\n\n`;
+          commentBody += `| Metric | Coverage |\n`;
+          commentBody += `|--------|----------|\n`;
+          commentBody += `| Lines | ${{ needs.coverage-report.outputs.frontend-lines }}% |\n`;
+          commentBody += `| Functions | ${{ needs.coverage-report.outputs.frontend-functions }}% |\n`;
+          commentBody += `| Branches | ${{ needs.coverage-report.outputs.frontend-branches }}% |\n`;
+          commentBody += `| Statements | ${{ needs.coverage-report.outputs.frontend-statements }}% |\n\n`;
+          
+          // Footer
+          commentBody += `---\n`;
+          commentBody += `📋 [View Full Workflow Run](${context.payload.repository.html_url}/actions/runs/${context.runId})\n`;
+          commentBody += `🔍 Coverage reports available in workflow artifacts\n`;
+          commentBody += `⏱️ Updated: ${new Date().toUTCString()}\n`;
+          
+          // Find existing comment
+          const { data: comments } = await github.rest.issues.listComments({
+            owner: context.repo.owner,
+            repo: context.repo.repo,
+            issue_number: context.issue.number,
+          });
+          
+          const botComment = comments.find(comment => 
+            comment.user.type === 'Bot' && 
+            comment.body.includes('🧪 Test Suite Results')
+          );
+          
+          // Create or update comment
+          if (botComment) {
+            await github.rest.issues.updateComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              comment_id: botComment.id,
+              body: commentBody
+            });
+          } else {
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body: commentBody
+            });
+          }
     
     - name: Check overall test status
       run: |
-        echo "📊 Test Results Summary:"
-        echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+        echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+        echo "📊 FINAL TEST RESULTS"
+        echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
         echo "Backend Tests:     ${{ needs.backend-tests.result }}"
         echo "Frontend Tests:    ${{ needs.frontend-tests.result }}"
         echo "Python Tests:      ${{ needs.python-tests.result }}"
         echo "Integration Tests: ${{ needs.integration-tests.result }}"
         echo "Coverage Report:   ${{ needs.coverage-report.result }}"
-        echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+        echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
         
         if [[ "${{ needs.backend-tests.result }}" == "success" && 
               "${{ needs.frontend-tests.result }}" == "success" && 
               "${{ needs.python-tests.result }}" == "success" && 
               "${{ needs.integration-tests.result }}" == "success" ]]; then
           echo ""
-          echo "✅ ALL TESTS PASSED with required coverage!"
-          echo "   Backend/Frontend: 90%+ | Python: 50%+"
+          echo "✅ ALL TESTS PASSED!"
+          echo "   Backend: ${{ needs.coverage-report.outputs.backend-coverage }}% (>= 90%)"
+          echo "   Frontend: ${{ needs.coverage-report.outputs.frontend-lines }}% (>= 90%)"
+          echo "   Python: ${{ needs.coverage-report.outputs.python-coverage }}% (>= 50%)"
+          echo ""
           echo "🚀 Ready for deployment"
           exit 0
         else
           echo ""
-          echo "❌ One or more test suites failed or coverage below threshold"
+          echo "❌ TEST SUITE FAILED"
+          echo "   Please review the failed jobs above"
           exit 1
         fi
