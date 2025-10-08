@@ -290,9 +290,12 @@ jobs:
     
     - name: Initialize database
       run: |
-        # Run database initialization scripts
-        mysql -h 127.0.0.1 -P 3306 -u root -p${{ env.MYSQL_ROOT_PASSWORD }} ${{ env.MYSQL_DATABASE }} < database/init-scripts/01-schema.sql || echo "Schema creation failed or already exists"
-        mysql -h 127.0.0.1 -P 3306 -u root -p${{ env.MYSQL_ROOT_PASSWORD }} ${{ env.MYSQL_DATABASE }} < database/init-scripts/02-seed-data.sql || echo "Seed data failed or already exists"
+        # Run database initialization scripts (idempotent with IF NOT EXISTS)
+        echo "Running schema creation..."
+        mysql -h 127.0.0.1 -P 3306 -u root -p${{ env.MYSQL_ROOT_PASSWORD }} ${{ env.MYSQL_DATABASE }} < database/init-scripts/01-schema.sql
+        echo "Running seed data..."
+        mysql -h 127.0.0.1 -P 3306 -u root -p${{ env.MYSQL_ROOT_PASSWORD }} ${{ env.MYSQL_DATABASE }} < database/init-scripts/02-seed-data.sql
+        echo "✅ Database initialized successfully"
     
     - name: Build all services
       run: |
