@@ -6,6 +6,10 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "backend", "backend", "{1AE8
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MonasHealthCompany.API", "backend\MonasHealthCompany.API\MonasHealthCompany.API.csproj", "{C7F6E8AF-22CB-1253-9D5D-23591BAF1FA3}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{8B7F8E9C-4D2E-4A5F-9B3C-1E6F5D7A8C9B}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MonasHealthCompany.Tests", "tests\backend\MonasHealthCompany.Tests.csproj", "{D9A1B2C3-4E5F-6A7B-8C9D-0E1F2A3B4C5D}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -16,12 +20,17 @@ Global
 		{C7F6E8AF-22CB-1253-9D5D-23591BAF1FA3}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{C7F6E8AF-22CB-1253-9D5D-23591BAF1FA3}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{C7F6E8AF-22CB-1253-9D5D-23591BAF1FA3}.Release|Any CPU.Build.0 = Release|Any CPU
+		{D9A1B2C3-4E5F-6A7B-8C9D-0E1F2A3B4C5D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{D9A1B2C3-4E5F-6A7B-8C9D-0E1F2A3B4C5D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{D9A1B2C3-4E5F-6A7B-8C9D-0E1F2A3B4C5D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{D9A1B2C3-4E5F-6A7B-8C9D-0E1F2A3B4C5D}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{C7F6E8AF-22CB-1253-9D5D-23591BAF1FA3} = {1AE8ACA6-933B-BF2A-3671-3E2EAC007D16}
+		{D9A1B2C3-4E5F-6A7B-8C9D-0E1F2A3B4C5D} = {8B7F8E9C-4D2E-4A5F-9B3C-1E6F5D7A8C9B}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {0602CE36-C276-4B0A-8567-3695BB9C4550}

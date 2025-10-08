@@ -24,3 +24,6 @@ htmlcov/
 .mypy_cache/
 *.sqlite
 *.db
+coverage.json
+TestResults/
+tests/frontend/coverage/

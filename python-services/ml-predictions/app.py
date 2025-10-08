@@ -1,0 +1,187 @@
+from flask import Flask, request, jsonify
+from flask_cors import CORS
+import mysql.connector
+from mysql.connector import Error
+import os
+from datetime import datetime
+import numpy as np
+
+app = Flask(__name__)
+CORS(app)
+
+# Database configuration
+DB_CONFIG = {
+    'host': 'localhost',
+    'port': 3306,
+    'database': 'monas_health_demo',
+    'user': 'monas_health_user',
+    'password': 'MonasHealth_User_2024!'
+}
+
+def get_db_connection():
+    """Create database connection"""
+    try:
+        connection = mysql.connector.connect(**DB_CONFIG)
+        return connection
+    except Error as e:
+        print(f"Error connecting to MySQL: {e}")
+        return None
+
+@app.route('/health', methods=['GET'])
+def health_check():
+    """Health check endpoint"""
+    return jsonify({
+        'status': 'healthy',
+        'service': 'ml-predictions',
+        'timestamp': datetime.now().isoformat()
+    })
+
+@app.route('/predictions/risk-assessment', methods=['POST'])
+def risk_assessment():
+    """Assess health risk based on claim history"""
+    try:
+        data = request.get_json()
+        
+        if not data or 'user_id' not in data:
+            return jsonify({'error': 'user_id is required'}), 400
+        
+        user_id = data['user_id']
+        
+        connection = get_db_connection()
+        if not connection:
+            return jsonify({'error': 'Database connection failed'}), 500
+        
+        cursor = connection.cursor(dictionary=True)
+        
+        # Get user's claim history
+        cursor.execute("""
+            SELECT 
+                COUNT(*) as total_claims,
+                SUM(billed_amount) as total_spent,
+                AVG(billed_amount) as avg_claim_amount,
+                MAX(service_date) as last_claim_date
+            FROM claims 
+            WHERE user_id = %s
+        """, (user_id,))
+        
+        claim_stats = cursor.fetchone()
+        
+        cursor.close()
+        connection.close()
+        
+        # Simple risk assessment algorithm
+        risk_score = 0
+        risk_factors = []
+        
+        if claim_stats['total_claims'] and claim_stats['total_claims'] > 10:
+            risk_score += 30
+            risk_factors.append('High claim frequency')
+        
+        if claim_stats['avg_claim_amount'] and claim_stats['avg_claim_amount'] > 500:
+            risk_score += 25
+            risk_factors.append('High average claim amount')
+        
+        if claim_stats['total_spent'] and claim_stats['total_spent'] > 5000:
+            risk_score += 20
+            risk_factors.append('High total healthcare spending')
+        
+        # Determine risk level
+        if risk_score >= 50:
+            risk_level = 'High'
+        elif risk_score >= 30:
+            risk_level = 'Medium'
+        else:
+            risk_level = 'Low'
+        
+        return jsonify({
+            'user_id': user_id,
+            'risk_score': risk_score,
+            'risk_level': risk_level,
+            'risk_factors': risk_factors,
+            'claim_stats': {
+                'total_claims': claim_stats['total_claims'] if claim_stats['total_claims'] else 0,
+                'total_spent': float(claim_stats['total_spent']) if claim_stats['total_spent'] else 0.0,
+                'avg_claim_amount': float(claim_stats['avg_claim_amount']) if claim_stats['avg_claim_amount'] else 0.0
+            },
+            'generated_at': datetime.now().isoformat()
+        })
+        
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/predictions/cost-forecast', methods=['POST'])
+def cost_forecast():
+    """Forecast future healthcare costs"""
+    try:
+        data = request.get_json()
+        
+        if not data or 'user_id' not in data:
+            return jsonify({'error': 'user_id is required'}), 400
+        
+        user_id = data['user_id']
+        months_ahead = data.get('months', 6)  # Default to 6 months
+        
+        connection = get_db_connection()
+        if not connection:
+            return jsonify({'error': 'Database connection failed'}), 500
+        
+        cursor = connection.cursor(dictionary=True)
+        
+        # Get user's historical spending
+        cursor.execute("""
+            SELECT 
+                DATE_FORMAT(service_date, '%%Y-%%m') as month,
+                SUM(billed_amount) as monthly_cost
+            FROM claims 
+            WHERE user_id = %s 
+                AND service_date >= DATE_SUB(CURDATE(), INTERVAL 12 MONTH)
+            GROUP BY DATE_FORMAT(service_date, '%%Y-%%m')
+            ORDER BY month
+        """, (user_id,))
+        
+        historical_costs = cursor.fetchall()
+        
+        cursor.close()
+        connection.close()
+        
+        # Simple linear prediction
+        forecasts = []
+        
+        if historical_costs and len(historical_costs) > 0:
+            # Calculate average monthly cost
+            costs = [float(item['monthly_cost']) for item in historical_costs]
+            avg_cost = np.mean(costs)
+            
+            # Simple trend calculation
+            if len(costs) >= 2:
+                trend = (costs[-1] - costs[0]) / len(costs)
+            else:
+                trend = 0
+            
+            # Generate forecasts
+            for i in range(1, months_ahead + 1):
+                predicted_cost = avg_cost + (trend * i)
+                forecasts.append({
+                    'month_ahead': i,
+                    'predicted_cost': max(0, round(predicted_cost, 2))
+                })
+        else:
+            # No historical data, use a baseline
+            for i in range(1, months_ahead + 1):
+                forecasts.append({
+                    'month_ahead': i,
+                    'predicted_cost': 0.0
+                })
+        
+        return jsonify({
+            'user_id': user_id,
+            'forecasts': forecasts,
+            'historical_months': len(historical_costs),
+            'generated_at': datetime.now().isoformat()
+        })
+        
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+if __name__ == '__main__':
+    app.run(host='0.0.0.0', port=5002, debug=True)
