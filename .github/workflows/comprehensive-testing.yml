@@ -51,11 +51,11 @@ jobs:
     
     - name: Restore dependencies
       run: |
-        dotnet restore demo.sln
+        dotnet restore ./demo.sln
     
     - name: Build backend
       run: |
-        dotnet build demo.sln -c Release --no-restore
+        dotnet build ./demo.sln -c Release --no-restore
     
     - name: Run backend tests with coverage
       run: |
