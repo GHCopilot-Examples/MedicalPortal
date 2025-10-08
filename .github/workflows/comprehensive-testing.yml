@@ -1,4 +1,4 @@
-name: Comprehensive Test Suite with 90% Coverage Enforcement
+name: CI Tests
 
 on:
   push:
@@ -396,27 +396,50 @@ jobs:
         name: coverage-summary
         path: coverage-summary.md
 
-  # Final Status Check
-  test-status:
-    needs: [backend-tests, frontend-tests, python-tests, integration-tests]
+  # Single Consolidated Status Check for PRs
+  # This is the ONLY job that should be set as required in branch protection
+  all-tests-status:
+    name: Test Suite Status
+    needs: [backend-tests, frontend-tests, python-tests, integration-tests, coverage-report]
     runs-on: ubuntu-latest
     if: always()
     
     steps:
+    - name: Download coverage summary
+      uses: actions/download-artifact@v4
+      with:
+        name: coverage-summary
+        path: .
+      continue-on-error: true
+    
+    - name: Display coverage summary
+      run: |
+        if [ -f coverage-summary.md ]; then
+          cat coverage-summary.md
+        fi
+      continue-on-error: true
+    
     - name: Check overall test status
       run: |
+        echo "📊 Test Results Summary:"
+        echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+        echo "Backend Tests:     ${{ needs.backend-tests.result }}"
+        echo "Frontend Tests:    ${{ needs.frontend-tests.result }}"
+        echo "Python Tests:      ${{ needs.python-tests.result }}"
+        echo "Integration Tests: ${{ needs.integration-tests.result }}"
+        echo "Coverage Report:   ${{ needs.coverage-report.result }}"
+        echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+        
         if [[ "${{ needs.backend-tests.result }}" == "success" && 
               "${{ needs.frontend-tests.result }}" == "success" && 
               "${{ needs.python-tests.result }}" == "success" && 
               "${{ needs.integration-tests.result }}" == "success" ]]; then
-          echo "🎉 ALL TESTS PASSED with 90%+ coverage!"
-          echo "✅ Mona's Health Company Demo is ready for deployment"
+          echo ""
+          echo "✅ ALL TESTS PASSED with 90%+ coverage!"
+          echo "🚀 Ready for deployment"
           exit 0
         else
-          echo "❌ TESTS FAILED or coverage below 90%"
-          echo "Backend: ${{ needs.backend-tests.result }}"
-          echo "Frontend: ${{ needs.frontend-tests.result }}"
-          echo "Python: ${{ needs.python-tests.result }}"
-          echo "Integration: ${{ needs.integration-tests.result }}"
+          echo ""
+          echo "❌ One or more test suites failed or coverage below 90%"
           exit 1
         fi
