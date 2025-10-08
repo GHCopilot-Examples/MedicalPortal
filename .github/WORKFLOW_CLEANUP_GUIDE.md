@@ -7,7 +7,7 @@
    - ❌ `infrastructure-preview.yml` - Infrastructure preview workflow (removed)
 
 2. **Optimized workflow:**
-   - ✅ Renamed: `Comprehensive Test Suite` → `CI Tests` (shorter, cleaner)
+   - ✅ Renamed: `Comprehensive Test Suite` → `CI/CD Tests` (shorter, cleaner)
    - ✅ Consolidated status check: All test jobs now report to single `Test Suite Status` job
    - ✅ **This is the ONLY status check that will appear on PRs**
 
@@ -63,7 +63,7 @@ gh auth login
 gh run list --workflow="Deploy to Azure" --json databaseId --jq '.[].databaseId' | xargs -I {} gh run delete {}
 gh run list --workflow="Infrastructure Preview" --json databaseId --jq '.[].databaseId' | xargs -I {} gh run delete {}
 
-# Optional: Delete old "Comprehensive Test Suite" runs (now renamed to "CI Tests")
+# Optional: Delete old "Comprehensive Test Suite" runs (now renamed to "CI/CD Tests")
 # Only delete if you want to clear history
 # gh run list --workflow="Comprehensive Test Suite" --json databaseId --jq '.[].databaseId' | xargs -I {} gh run delete {}
 ```
@@ -97,7 +97,7 @@ After committing these workflow changes:
 
 1. Create a test PR or push to `develop`
 2. Go to **Actions** tab
-3. You should see the new **"CI Tests"** workflow running
+3. You should see the new **"CI/CD Tests"** workflow running
 4. On the PR, you'll see only **1 status check**: "Test Suite Status"
 5. This single check contains all test results (backend, frontend, python, integration)
 
@@ -106,7 +106,7 @@ After committing these workflow changes:
 The optimized workflow runs tests in parallel:
 
 ```text
-CI Tests Workflow
+CI/CD Tests Workflow
 ├── backend-tests ───┐
 ├── frontend-tests ──┤
 ├── python-tests ────┤
@@ -122,7 +122,7 @@ CI Tests Workflow
 
    ```bash
    git add .github/workflows/
-   git commit -m "chore: consolidate CI workflows into single PR status check"
+   git commit -m "ci: consolidate workflows into single PR status check"
    git push
    ```
 
