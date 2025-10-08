@@ -49,15 +49,9 @@ jobs:
           sleep 2
         done
     
-    - name: Restore backend dependencies
+    - name: Restore dependencies
       run: |
-        cd backend/MonasHealthCompany.API
-        dotnet restore
-    
-    - name: Restore test dependencies
-      run: |
-        cd tests/backend
-        dotnet restore
+        dotnet restore demo.sln
     
     - name: Build backend
       run: |
@@ -66,7 +60,7 @@ jobs:
     - name: Run backend tests with coverage
       run: |
         cd tests/backend
-        dotnet test --no-build --verbosity normal \
+        dotnet test -c Release --no-build --verbosity normal \
           --collect:"XPlat Code Coverage" \
           --settings coverlet.runsettings \
           --results-directory ./TestResults \
