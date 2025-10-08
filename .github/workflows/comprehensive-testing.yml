@@ -59,27 +59,25 @@ jobs:
     
     - name: Run backend tests with coverage
       run: |
-        cd tests/backend
-        dotnet test ../../demo.sln -c Release --no-build --verbosity normal \
+        dotnet test ./demo.sln -c Release --no-build --verbosity normal \
           --collect:"XPlat Code Coverage" \
-          --settings coverlet.runsettings \
-          --results-directory ./TestResults \
+          --settings tests/backend/coverlet.runsettings \
+          --results-directory ./tests/backend/TestResults \
           -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Threshold=90
     
     - name: Check backend coverage threshold
       run: |
-        cd tests/backend
         # Install reportgenerator tool
         dotnet tool install -g dotnet-reportgenerator-globaltool
         
         # Generate coverage report
         reportgenerator \
-          -reports:"TestResults/*/coverage.cobertura.xml" \
-          -targetdir:"TestResults/CoverageReport" \
+          -reports:"tests/backend/TestResults/*/coverage.cobertura.xml" \
+          -targetdir:"tests/backend/TestResults/CoverageReport" \
           -reporttypes:"HtmlInline_AzurePipelines;Cobertura;JsonSummary"
         
         # Check if coverage meets 90% threshold
-        COVERAGE=$(cat TestResults/CoverageReport/Summary.json | jq '.summary.linecoverage')
+        COVERAGE=$(cat tests/backend/TestResults/CoverageReport/Summary.json | jq '.summary.linecoverage')
         echo "Backend Code Coverage: $COVERAGE%"
         
         if (( $(echo "$COVERAGE < 90" | bc -l) )); then
