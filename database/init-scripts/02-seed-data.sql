@@ -8,25 +8,25 @@ INSERT INTO insurance_plans (plan_name, plan_code, description, monthly_premium,
 ('Mona''s Essential', 'MHC-ESS-2024', 'Basic coverage with essential healthcare benefits', 299.99, 2500.00, 7500.00, 'HMO'),
 ('Mona''s Preferred', 'MHC-PREF-2024', 'Comprehensive coverage with preferred provider network', 449.99, 1500.00, 6000.00, 'PPO'),
 ('Mona''s Premium', 'MHC-PREM-2024', 'Premium coverage with expanded benefits and low deductible', 699.99, 500.00, 3000.00, 'PPO'),
-('Mona's Essential', 'MHC-ESS-2024', 'Essential healthcare coverage with basic benefits', 299.99, 2500.00, 6000.00, 'HMO'),
-('Mona's Premium', 'MHC-PREM-2024', 'Premium plan with comprehensive coverage and low deductibles', 599.99, 500.00, 2000.00, 'PPO'),
-('Mona's Family', 'MHC-FAM-2024', 'Family plan with pediatric and maternity benefits', 899.99, 1000.00, 4000.00, 'PPO');
+('Mona''s Essential Plus', 'MHC-ESS-2024-PLUS', 'Essential healthcare coverage with basic benefits', 299.99, 2500.00, 6000.00, 'HMO'),
+('Mona''s Premium Plus', 'MHC-PREM-2024-PLUS', 'Premium plan with comprehensive coverage and low deductibles', 599.99, 500.00, 2000.00, 'PPO'),
+('Mona''s Family', 'MHC-FAM-2024', 'Family plan with pediatric and maternity benefits', 899.99, 1000.00, 4000.00, 'PPO');
 
 -- Insert Sample Healthcare Providers
 INSERT INTO healthcare_providers (npi, name, specialty, practice_name, address, city, state, zip_code, phone, email, rating) VALUES
 ('1234567890', 'Dr. Sarah Johnson', 'Family Medicine', 'Johnson Family Practice', '123 Healthcare Blvd', 'Springfield', 'IL', '62701', '(555) 847-0101', 'sjohnson@healthcare.com', 4.8),
 ('1234567891', 'Dr. Michael Chen', 'Cardiology', 'Heart Center Medical Group', '456 Cardiac Way', 'Springfield', 'IL', '62702', '(555) 847-0102', 'mchen@heartcenter.com', 4.9),
-('1234567892', 'Dr. Emily Rodriguez', 'Pediatrics', 'Children\'s Health Clinic', '789 Kids Street', 'Champaign', 'IL', '61820', '(217) 555-0103', 'erodriguez@childrens.com', 4.7),
+('1234567892', 'Dr. Emily Rodriguez', 'Pediatrics', 'Children Health Clinic', '789 Kids Street', 'Champaign', 'IL', '61820', '(217) 555-0103', 'erodriguez@childrens.com', 4.7),
 ('1234567893', 'Dr. James Wilson', 'Orthopedics', 'Orthopedic Specialists', '321 Bone Ave', 'Peoria', 'IL', '61601', '(309) 555-0104', 'jwilson@ortho.com', 4.6),
 ('1234567894', 'Dr. Lisa Anderson', 'Dermatology', 'Skin Care Associates', '654 Derma Drive', 'Rockford', 'IL', '61101', '(815) 555-0105', 'landerson@skincare.com', 4.8),
 ('1234567895', 'Dr. Robert Kim', 'Internal Medicine', 'Internal Medicine Group', '987 Health Plaza', 'Aurora', 'IL', '60502', '(630) 555-0106', 'rkim@internal.com', 4.5),
-('1234567896', 'Dr. Amanda Thompson', 'OB/GYN', 'Women\'s Health Center', '147 Women Way', 'Naperville', 'IL', '60540', '(630) 555-0107', 'athompson@womens.com', 4.9),
+('1234567896', 'Dr. Amanda Thompson', 'OB/GYN', 'Women Health Center', '147 Women Way', 'Naperville', 'IL', '60540', '(630) 555-0107', 'athompson@womens.com', 4.9),
 ('1234567897', 'Dr. David Martinez', 'Psychiatry', 'Mental Health Associates', '258 Mind Street', 'Joliet', 'IL', '60431', '(815) 555-0108', 'dmartinez@mental.com', 4.4);
 
 -- Insert Sample Users
 INSERT INTO users (email, password_hash, first_name, last_name, member_id, phone, date_of_birth, address, role) VALUES
 ('john.doe@email.com', '$2a$11$K7zerhNfsUWjcch5OLacNurMF2vh6xH1ApRrQyIWDbUQAnTKYcpbW', 'John', 'Doe', 'MHC001234567', '(555) 847-1234', '1985-05-15', '123 Main St, Springfield, IL 62701', 'member'),
-('jane.smith@email.com', '$2a$11$K7zerhNfsUWjcch5OLacNurMF2vh6xH1ApRrQyIWDbUQAnTKYcpbW', 'Jane', 'Smith', 'MHC001234568', '(217) 555-5678', '1990-08-22', '456 Oak Ave, Champaign, IL 61820', 'member'),
+('jane.smith@email.com', '$2a$11$K7zerhNfsUWjcch5OLacNurMF2vh6xH1ApRrQyIWDbUQAnTKYcpbW', 'Jane', 'Smith', 'PRV002', '(217) 555-5678', '1990-08-22', '456 Oak Ave, Champaign, IL 61820', 'provider'),
 ('mike.johnson@email.com', '$2a$11$K7zerhNfsUWjcch5OLacNurMF2vh6xH1ApRrQyIWDbUQAnTKYcpbW', 'Mike', 'Johnson', 'MHC001234569', '(309) 555-9012', '1978-12-03', '789 Pine Rd, Peoria, IL 61601', 'member'),
 ('admin@monashealth.com', '$2a$11$K7zerhNfsUWjcch5OLacNurMF2vh6xH1ApRrQyIWDbUQAnTKYcpbW', 'Admin', 'User', 'MHC000000001', '(555) 847-0000', '1980-01-01', '2500 Healthcare Plaza, Springfield, IL 62701', 'admin');
 

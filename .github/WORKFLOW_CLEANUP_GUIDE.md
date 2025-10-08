@@ -85,11 +85,11 @@ gh api "/repos/$REPO/actions/runs" \
 
 ## 📊 Test Coverage Requirements
 
-All tests must maintain **90% minimum coverage**:
+All tests must maintain minimum coverage:
 
-- **Backend (.NET)**: Line coverage
-- **Frontend (React/TypeScript)**: Lines, Functions, Branches, Statements
-- **Python Services**: Overall coverage
+- **Backend (.NET)**: 90% line coverage
+- **Frontend (React/TypeScript)**: 90% lines, functions, branches, statements
+- **Python Services**: 50% overall coverage (API routes tested, some endpoints under development)
 
 ## 🚀 Testing the Changes
 

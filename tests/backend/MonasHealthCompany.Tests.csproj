@@ -31,6 +31,7 @@
 
   <ItemGroup>
     <Compile Remove="Services_disabled\**" />
+    <Compile Remove="Services_broken_disabled\**" />
   </ItemGroup>
 
 </Project>

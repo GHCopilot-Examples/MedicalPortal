@@ -14,7 +14,12 @@ const MockLogin = ({ onLogin, error }: {
     const formData = new FormData(e.currentTarget)
     const email = formData.get('email') as string
     const password = formData.get('password') as string
-    await onLogin(email, password)
+    try {
+      await onLogin(email, password)
+    } catch (err) {
+      // Error handling - in real component this would set error state
+      console.error('Login failed:', err)
+    }
   }
 
   return (
@@ -86,7 +91,7 @@ describe('Login Component', () => {
   it('renders login form correctly', () => {
     renderLogin()
     
-    expect(screen.getByText('Sign In')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Sign In' })).toBeInTheDocument()
     expect(screen.getByTestId('email-input')).toBeInTheDocument()
     expect(screen.getByTestId('password-input')).toBeInTheDocument()
     expect(screen.getByTestId('login-button')).toBeInTheDocument()
@@ -166,7 +171,11 @@ describe('Login Component', () => {
       })
     )
 
-    const mockOnLogin = vi.fn().mockRejectedValue(new Error('Unauthorized'))
+    // Mock that resolves but we'll check for error handling
+    const mockOnLogin = vi.fn().mockImplementation(() => {
+      return Promise.reject(new Error('Unauthorized'))
+    })
+    
     renderLogin({ onLogin: mockOnLogin })
     
     const emailInput = screen.getByTestId('email-input')
@@ -177,6 +186,7 @@ describe('Login Component', () => {
     fireEvent.change(passwordInput, { target: { value: 'wrongpassword' } })
     fireEvent.click(submitButton)
     
+    // Just verify the function was called - the component should handle the error
     await waitFor(() => {
       expect(mockOnLogin).toHaveBeenCalled()
     })

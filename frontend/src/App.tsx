@@ -5,6 +5,7 @@ import Dashboard from './pages/Dashboard.tsx'
 import Claims from './pages/Claims.tsx'
 import Providers from './pages/Providers.tsx'
 import Appointments from './pages/Appointments.tsx'
+import Analytics from './pages/Analytics.tsx'
 import Layout from './components/Layout.tsx'
 
 interface User {
@@ -105,6 +106,7 @@ function App() {
               <Route path="/claims" element={<Claims />} />
               <Route path="/providers" element={<Providers />} />
               <Route path="/appointments" element={<Appointments />} />
+              <Route path="/analytics" element={<Analytics />} />
               <Route path="*" element={<Navigate to="/dashboard" replace />} />
             </Routes>
           </Layout>

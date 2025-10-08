@@ -66,9 +66,9 @@ if [ ${#CONFLICTS[@]} -ne 0 ]; then
     fi
 fi
 
+
 # Start MySQL database
 echo -e "${BLUE}🗄️  Starting MySQL database...${NC}"
-cd /Users/jackgkafaty/Desktop/monas-health-demo
 docker-compose up -d mysql
 echo -e "${GREEN}✅ MySQL database started${NC}"
 

@@ -9,7 +9,8 @@ import {
   Menu,
   X,
   Shield,
-  Calendar
+  Calendar,
+  BarChart3
 } from 'lucide-react'
 
 interface User {
@@ -30,6 +31,9 @@ interface LayoutProps {
 export default function Layout({ user, onLogout, children }: LayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const location = useLocation()
+
+  // Check if user is a provider
+  const isProvider = user.role.toLowerCase() === 'provider' || user.role.toLowerCase() === 'healthcare provider'
 
   const navigation = [
     { 
@@ -52,6 +56,12 @@ export default function Layout({ user, onLogout, children }: LayoutProps) {
       href: '/providers', 
       icon: Users
     },
+    // Analytics tab only for providers
+    ...(isProvider ? [{ 
+      name: 'Analytics', 
+      href: '/analytics', 
+      icon: BarChart3
+    }] : []),
   ]
 
   const isActive = (href: string) => location.pathname === href
@@ -67,21 +77,21 @@ export default function Layout({ user, onLogout, children }: LayoutProps) {
         <div className="fixed inset-y-0 left-0 flex w-64 flex-col">
           <div className="flex flex-col flex-grow bg-gray-800 border-r border-gray-700">
             {/* Mobile Header */}
-            <div className="flex items-center justify-between h-16 px-6 bg-gray-800 border-b border-gray-700">
-              <div className="flex items-center">
-                <Shield className="h-8 w-8 text-blue-400" />
-                <div className="ml-3">
-                  <span className="text-lg font-bold text-white">Mona's Health Company</span>
-                  <div className="text-xs text-gray-400">Comprehensive Healthcare Solutions</div>
+            <div className="flex items-center justify-between h-16 px-3 bg-gray-800 border-b border-gray-700">
+              <div className="flex items-center min-w-0 flex-1">
+                <Shield className="h-7 w-7 text-blue-400 flex-shrink-0" />
+                <div className="ml-2 min-w-0">
+                  <div className="text-sm font-bold text-white truncate">Mona's Health Company</div>
+                  <div className="text-xs text-gray-400 truncate">Comprehensive Healthcare</div>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setSidebarOpen(false)}
-                className="text-gray-400 hover:text-white p-2 rounded-lg hover:bg-gray-700 transition-colors duration-200"
+                className="text-gray-400 hover:text-white p-2 rounded-lg hover:bg-gray-700 transition-colors duration-200 flex-shrink-0"
                 aria-label="Close sidebar"
               >
-                <X className="h-6 w-6" />
+                <X className="h-5 w-5" />
               </button>
             </div>
 
@@ -115,11 +125,11 @@ export default function Layout({ user, onLogout, children }: LayoutProps) {
       <div className="hidden lg:fixed lg:inset-y-0 lg:flex lg:w-64 lg:flex-col z-30">
         <div className="flex flex-col flex-grow bg-gray-800 border-r border-gray-700">
           {/* Desktop Header */}
-          <div className="flex items-center h-16 px-6 bg-gray-800 border-b border-gray-700">
-            <Shield className="h-8 w-8 text-blue-400" />
-            <div className="ml-3">
-              <span className="text-lg font-bold text-white">Mona's Health Company</span>
-              <div className="text-xs text-gray-400">Comprehensive Healthcare Solutions</div>
+          <div className="flex items-center h-16 px-4 bg-gray-800 border-b border-gray-700">
+            <Shield className="h-7 w-7 text-blue-400 flex-shrink-0" />
+            <div className="ml-2 min-w-0 flex-1">
+              <div className="text-sm font-bold text-white truncate">Mona's Health Company</div>
+              <div className="text-xs text-gray-400 truncate">Comprehensive Healthcare</div>
             </div>
           </div>
 
