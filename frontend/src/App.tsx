@@ -7,6 +7,7 @@ import Providers from './pages/Providers.tsx'
 import Appointments from './pages/Appointments.tsx'
 import Analytics from './pages/Analytics.tsx'
 import Layout from './components/Layout.tsx'
+import PageTransition from './components/PageTransition.tsx'
 
 interface User {
   id: number
@@ -96,17 +97,41 @@ function App() {
       <div className="min-h-screen bg-gray-900">
         {!user ? (
           <Routes>
-            <Route path="/login" element={<Login onLogin={handleLogin} error={loginError || undefined} />} />
+            <Route path="/login" element={
+              <PageTransition>
+                <Login onLogin={handleLogin} error={loginError || undefined} />
+              </PageTransition>
+            } />
             <Route path="*" element={<Navigate to="/login" replace />} />
           </Routes>
         ) : (
           <Layout user={user} onLogout={logout}>
             <Routes>
-              <Route path="/dashboard" element={<Dashboard />} />
-              <Route path="/claims" element={<Claims />} />
-              <Route path="/providers" element={<Providers />} />
-              <Route path="/appointments" element={<Appointments />} />
-              <Route path="/analytics" element={<Analytics />} />
+              <Route path="/dashboard" element={
+                <PageTransition>
+                  <Dashboard />
+                </PageTransition>
+              } />
+              <Route path="/claims" element={
+                <PageTransition>
+                  <Claims />
+                </PageTransition>
+              } />
+              <Route path="/providers" element={
+                <PageTransition>
+                  <Providers />
+                </PageTransition>
+              } />
+              <Route path="/appointments" element={
+                <PageTransition>
+                  <Appointments />
+                </PageTransition>
+              } />
+              <Route path="/analytics" element={
+                <PageTransition>
+                  <Analytics user={user} />
+                </PageTransition>
+              } />
               <Route path="*" element={<Navigate to="/dashboard" replace />} />
             </Routes>
           </Layout>

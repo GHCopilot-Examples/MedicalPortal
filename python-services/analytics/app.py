@@ -5,17 +5,26 @@ from mysql.connector import Error
 import os
 from datetime import datetime, timedelta
 import numpy as np
+from dotenv import load_dotenv
+
+# Load environment variables
+load_dotenv()
 
 app = Flask(__name__)
 CORS(app)
 
-# Database configuration
+# Security configurations
+app.config['DEBUG'] = False
+app.config['TESTING'] = False
+app.config['ENV'] = os.environ.get('FLASK_ENV', 'production')
+
+# Database configuration with environment variables
 DB_CONFIG = {
-    'host': 'localhost',
-    'port': 3306,
-    'database': 'monas_health_demo',
-    'user': 'monas_health_user',
-    'password': 'MonasHealth_User_2024!'
+    'host': os.environ.get('DB_HOST', 'localhost'),
+    'port': int(os.environ.get('DB_PORT', 3306)),
+    'database': os.environ.get('DB_NAME', 'monas_health_demo'),
+    'user': os.environ.get('DB_USER', 'monas_health_user'),
+    'password': os.environ.get('DB_PASSWORD', 'MonasHealth_User_2024!')
 }
 
 def get_db_connection():
@@ -202,6 +211,7 @@ def get_cost_trends():
             SELECT 
                 DATE_FORMAT(service_date, '%Y-%m') as month,
                 AVG(billed_amount) as avg_cost,
+                SUM(billed_amount) as total_cost,
                 MIN(billed_amount) as min_cost,
                 MAX(billed_amount) as max_cost,
                 COUNT(*) as claim_count
@@ -210,7 +220,19 @@ def get_cost_trends():
             GROUP BY DATE_FORMAT(service_date, '%Y-%m')
             ORDER BY month
         """)
-        cost_trends = cursor.fetchall()
+        cost_trends_raw = cursor.fetchall()
+        
+        # Convert Decimal types to float for JSON serialization
+        cost_trends = []
+        for trend in cost_trends_raw:
+            cost_trends.append({
+                'month': str(trend['month']),
+                'avg_cost': float(trend['avg_cost']) if trend['avg_cost'] is not None else 0.0,
+                'total_cost': float(trend['total_cost']) if trend['total_cost'] is not None else 0.0,
+                'min_cost': float(trend['min_cost']) if trend['min_cost'] is not None else 0.0,
+                'max_cost': float(trend['max_cost']) if trend['max_cost'] is not None else 0.0,
+                'claim_count': int(trend['claim_count'])
+            })
         
         # Cost by specialty
         cursor.execute("""
@@ -225,7 +247,16 @@ def get_cost_trends():
             ORDER BY avg_cost DESC
             LIMIT 15
         """)
-        cost_by_specialty = cursor.fetchall()
+        cost_by_specialty_raw = cursor.fetchall()
+        
+        # Convert specialty data
+        cost_by_specialty = []
+        for specialty in cost_by_specialty_raw:
+            cost_by_specialty.append({
+                'specialty': str(specialty['specialty']),
+                'avg_cost': float(specialty['avg_cost']) if specialty['avg_cost'] is not None else 0.0,
+                'claim_count': int(specialty['claim_count'])
+            })
         
         cursor.close()
         connection.close()
@@ -347,4 +378,19 @@ def get_provider_performance():
         return jsonify({'error': str(e)}), 500
 
 if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=5001, debug=True)
+    # Security check: Never run debug in production
+    is_production = os.environ.get('FLASK_ENV', 'production').lower() == 'production'
+    debug_mode = False if is_production else os.environ.get('FLASK_DEBUG', 'False').lower() in ['true', '1', 'yes']
+    
+    if debug_mode and is_production:
+        print("WARNING: Debug mode is not allowed in production. Running with debug=False")
+        debug_mode = False
+    
+    # Run the app with secure settings
+    app.run(
+        host='0.0.0.0', 
+        port=int(os.environ.get('PORT', 8001)), 
+        debug=debug_mode,
+        use_reloader=debug_mode,
+        use_debugger=debug_mode
+    )

@@ -20,7 +20,20 @@ import {
 } from 'lucide-react';
 import * as PythonAPI from '../services/pythonApi';
 
-const Analytics = () => {
+interface User {
+  id: number;
+  email: string;
+  firstName: string;
+  lastName: string;
+  memberId?: string;
+  role: string;
+}
+
+interface AnalyticsProps {
+  user?: User;
+}
+
+const Analytics = ({ user }: AnalyticsProps) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [claimsSummary, setClaimsSummary] = useState<PythonAPI.ClaimsSummary | null>(null);
@@ -31,18 +44,21 @@ const Analytics = () => {
 
   useEffect(() => {
     fetchAllAnalytics();
-  }, []);
+  }, [user?.id]);
 
   const fetchAllAnalytics = async () => {
     setLoading(true);
     setError(null);
     try {
+      // Use the current user's ID, fallback to 1 if not available
+      const userId = user?.id || 1;
+      
       // Fetch all analytics data in parallel
       const [claims, costs, providers, risk] = await Promise.all([
         PythonAPI.getClaimsSummary(),
         PythonAPI.getCostTrends(),
         PythonAPI.getProviderPerformance(),
-        PythonAPI.getRiskAssessment(1) // Using user ID 1 for demo
+        PythonAPI.getRiskAssessment(userId)
       ]);
 
       setClaimsSummary(claims);
