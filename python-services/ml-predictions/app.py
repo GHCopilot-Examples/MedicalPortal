@@ -3,20 +3,40 @@ from flask_cors import CORS
 import mysql.connector
 from mysql.connector import Error
 import os
-from datetime import datetime
+from datetime import datetime, date
 import numpy as np
+from dotenv import load_dotenv
+
+# Load environment variables
+load_dotenv()
 
 app = Flask(__name__)
 CORS(app)
 
-# Database configuration
+# Security configurations
+app.config['DEBUG'] = False
+app.config['TESTING'] = False
+app.config['ENV'] = os.environ.get('FLASK_ENV', 'production')
+
+# Database configuration with environment variables
 DB_CONFIG = {
-    'host': 'localhost',
-    'port': 3306,
-    'database': 'monas_health_demo',
-    'user': 'monas_health_user',
-    'password': 'MonasHealth_User_2024!'
+    'host': os.environ.get('DB_HOST', 'localhost'),
+    'port': int(os.environ.get('DB_PORT', 3306)),
+    'database': os.environ.get('DB_NAME', 'monas_health_demo'),
+    'user': os.environ.get('DB_USER', 'monas_health_user'),
+    'password': os.environ.get('DB_PASSWORD', 'MonasHealth_User_2024!')
 }
+
+# Risk assessment thresholds and constants
+HIGH_CLAIM_COUNT_THRESHOLD = 10
+HIGH_CLAIM_COUNT_RISK_SCORE = 30
+HIGH_AVERAGE_AMOUNT_THRESHOLD = 500
+HIGH_AVERAGE_AMOUNT_RISK_SCORE = 25
+HIGH_TOTAL_SPENT_THRESHOLD = 5000
+HIGH_TOTAL_SPENT_RISK_SCORE = 20
+HIGH_COST_CLAIM_BASE = 5
+HIGH_COST_AMOUNT_THRESHOLD = 300
+DEFAULT_AGE_FACTOR = 35  # Should be replaced with actual user age calculation
 
 def get_db_connection():
     """Create database connection"""
@@ -132,8 +152,27 @@ def get_risk_assessment(user_id):
         
         claim_stats = cursor.fetchone()
         
+        # Get user's date of birth for age calculation
+        cursor.execute("""
+            SELECT date_of_birth 
+            FROM users 
+            WHERE id = %s
+        """, (user_id,))
+        
+        user_info = cursor.fetchone()
+        
         cursor.close()
         connection.close()
+        
+        # Calculate age from date of birth
+        age_factor = DEFAULT_AGE_FACTOR  # Default fallback
+        if user_info and user_info['date_of_birth']:
+            birth_date = user_info['date_of_birth']
+            if isinstance(birth_date, str):
+                # Parse string date if needed
+                birth_date = datetime.strptime(birth_date, '%Y-%m-%d').date()
+            today = date.today()
+            age_factor = today.year - birth_date.year - ((today.month, today.day) < (birth_date.month, birth_date.day))
         
         # Simple risk assessment algorithm
         risk_score = 0
@@ -143,16 +182,16 @@ def get_risk_assessment(user_id):
         avg_amount = float(claim_stats['avg_claim_amount']) if claim_stats['avg_claim_amount'] else 0.0
         total_spent = float(claim_stats['total_spent']) if claim_stats['total_spent'] else 0.0
         
-        if total_claims > 10:
-            risk_score += 30
+        if total_claims > HIGH_CLAIM_COUNT_THRESHOLD:
+            risk_score += HIGH_CLAIM_COUNT_RISK_SCORE
             recommendations.append('Consider preventive care consultation due to high claim frequency')
         
-        if avg_amount > 500:
-            risk_score += 25
+        if avg_amount > HIGH_AVERAGE_AMOUNT_THRESHOLD:
+            risk_score += HIGH_AVERAGE_AMOUNT_RISK_SCORE
             recommendations.append('Monitor for cost-effective treatment alternatives')
         
-        if total_spent > 5000:
-            risk_score += 20
+        if total_spent > HIGH_TOTAL_SPENT_THRESHOLD:
+            risk_score += HIGH_TOTAL_SPENT_RISK_SCORE
             recommendations.append('Review healthcare spending patterns with care coordinator')
         
         # Determine risk level and confidence
@@ -171,7 +210,7 @@ def get_risk_assessment(user_id):
         normalized_risk_score = min(risk_score / 100.0, 1.0)
         
         # Calculate risk factors for frontend display
-        high_cost_claims = max(0, total_claims - 5) if avg_amount > 300 else 0
+        high_cost_claims = max(0, total_claims - HIGH_COST_CLAIM_BASE) if avg_amount > HIGH_COST_AMOUNT_THRESHOLD else 0
         
         return jsonify({
             'user_id': user_id,
@@ -183,8 +222,8 @@ def get_risk_assessment(user_id):
                 'total_claims': total_claims,
                 'high_cost_claims': high_cost_claims,
                 'recent_activity': 'moderate' if total_claims > 0 else 'low',
-                'age_factor': 35,  # Default age factor for demo
-                'specialty_risk': 'general' if avg_amount < 500 else 'specialized'
+                'age_factor': age_factor,  # Calculated from user's date of birth
+                'specialty_risk': 'general' if avg_amount < HIGH_AVERAGE_AMOUNT_THRESHOLD else 'specialized'
             },
             'claim_stats': {
                 'total_claims': total_claims,
@@ -195,6 +234,9 @@ def get_risk_assessment(user_id):
         })
         
     except Exception as e:
+        print(f"Error in risk assessment: {str(e)}")
+        import traceback
+        traceback.print_exc()
         return jsonify({'error': str(e)}), 500
 
 @app.route('/predictions/cost-forecast', methods=['POST'])
@@ -272,4 +314,4 @@ def cost_forecast():
         return jsonify({'error': str(e)}), 500
 
 if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=8002, debug=True)
+    app.run(host='0.0.0.0', port=8002, debug=False)

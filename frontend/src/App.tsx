@@ -129,7 +129,7 @@ function App() {
               } />
               <Route path="/analytics" element={
                 <PageTransition>
-                  <Analytics />
+                  <Analytics user={user} />
                 </PageTransition>
               } />
               <Route path="*" element={<Navigate to="/dashboard" replace />} />
