@@ -1,0 +1,124 @@
+services:
+  # MySQL Database
+  mysql:
+    image: mysql:8.0.43
+    container_name: monas_mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: MonasHealth_Root_2024!
+      MYSQL_DATABASE: monas_health_demo
+      MYSQL_USER: monas_health_user
+      MYSQL_PASSWORD: MonasHealth_User_2024!
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./database/init-scripts:/docker-entrypoint-initdb.d
+    networks:
+      - monas_network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      timeout: 20s
+      retries: 10
+
+  # Analytics Python Service
+  analytics:
+    build:
+      context: ./python-services/analytics
+      dockerfile: Dockerfile
+    container_name: monas_analytics
+    ports:
+      - "8001:5000"
+    environment:
+      - DB_HOST=mysql
+      - DB_PORT=3306
+      - DB_NAME=monas_health_demo
+      - DB_USER=monas_health_user
+      - DB_PASSWORD=MonasHealth_User_2024!
+      - FLASK_ENV=production
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - monas_network
+    restart: unless-stopped
+
+  # ML Predictions Python Service
+  ml-predictions:
+    build:
+      context: ./python-services/ml-predictions
+      dockerfile: Dockerfile
+    container_name: monas_ml
+    ports:
+      - "8002:5000"
+    environment:
+      - DB_HOST=mysql
+      - DB_PORT=3306
+      - DB_NAME=monas_health_demo
+      - DB_USER=monas_health_user
+      - DB_PASSWORD=MonasHealth_User_2024!
+      - FLASK_ENV=production
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - monas_network
+    restart: unless-stopped
+
+  # .NET Backend API
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+    container_name: monas_backend
+    ports:
+      - "5000:5000"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ASPNETCORE_URLS=http://+:5000
+      - ConnectionStrings__DefaultConnection=Server=mysql;Port=3306;Database=monas_health_demo;Uid=monas_health_user;Pwd=MonasHealth_User_2024!;
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - monas_network
+    restart: unless-stopped
+
+  # Frontend (React Portal)
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend.Dockerfile
+    container_name: monas_frontend
+    ports:
+      - "3000:80"
+    environment:
+      - REACT_APP_API_URL=http://localhost:5000
+      - REACT_APP_ANALYTICS_URL=http://localhost:8001
+      - REACT_APP_ML_URL=http://localhost:8002
+    depends_on:
+      - backend
+      - analytics
+      - ml-predictions
+    networks:
+      - monas_network
+    restart: unless-stopped
+
+  # Landing Page
+  landing:
+    build:
+      context: .
+      dockerfile: landing.Dockerfile
+    container_name: monas_landing
+    ports:
+      - "3100:80"
+    networks:
+      - monas_network
+    restart: unless-stopped
+
+volumes:
+  mysql_data:
+
+networks:
+  monas_network:
+    driver: bridge
