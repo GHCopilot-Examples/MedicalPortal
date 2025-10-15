@@ -530,6 +530,20 @@ npm run dev:backend     # .NET API only
 npm run build
 ```
 
+### Git PR Comparison Tool
+
+For comparing Pull Request changes with the main branch side by side in your IDE:
+
+```bash
+# Quick comparison of a file between PR and main branch
+./compare-pr.sh <PR-BRANCH-NAME> <FILE-PATH>
+
+# Example
+./compare-pr.sh Fix_Total_CostsNAN_Error frontend/src/components/PageTransition.tsx
+```
+
+📚 **For detailed instructions and workflows**, see [Git Comparison Guide](.github/git-comparison.instructions.md)
+
 ## Security
 
 The project includes automated container security scanning:
