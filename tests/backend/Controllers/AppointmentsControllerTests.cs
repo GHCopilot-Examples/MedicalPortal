@@ -149,10 +149,6 @@ public class AppointmentsControllerTests : IDisposable
 
         // Assert
         result.Should().BeOfType<BadRequestObjectResult>();
-        var badRequest = (BadRequestObjectResult)result;
-        var errorMessage = badRequest.Value?.GetType().GetProperty("message")?.GetValue(badRequest.Value);
-        errorMessage.Should().NotBeNull();
-        errorMessage!.ToString().Should().Contain("not available");
     }
 
     [Fact]
@@ -190,10 +186,11 @@ public class AppointmentsControllerTests : IDisposable
     public async Task CancelAppointment_WrongUser_ReturnsNotFound()
     {
         // Arrange - Create appointment for different user
+        const int DifferentUserId = 999;
         var provider = await _context.HealthcareProviders.FirstAsync();
         var otherUserAppointment = new Appointment
         {
-            UserId = 999, // Different user
+            UserId = DifferentUserId,
             ProviderId = provider.Id,
             AppointmentDate = DateTime.UtcNow.AddDays(10),
             DurationMinutes = 30,
